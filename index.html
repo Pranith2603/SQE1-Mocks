@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQE1 Mock Practice</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SQE1 Mocks">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="claude:search" content="A practice app for the SQE1 solicitors' exam with twenty mock papers of 170 single-best-answer questions. Pick a paper, a session and learning or exam mode, answer against a timer, then review your score by subject with an explanation for every question. A quiz or exam simulator with a plain list of papers and one question per screen.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: exam console. A sticky question bar, one reading column (~72ch) for stem, options and feedback, the navigator as an overlay. */
+:root{
+  --bg:#f2f4f7; --surface:#ffffff; --sunk:#e8ecf1; --ink:#16202c; --muted:#596575; --line:#d3d9e1;
+  --accent:#1d4f7a; --accent-ink:#ffffff; --accent-soft:#e2ecf5;
+  --good:#16704a; --good-soft:#e1f1e8; --bad:#a6281e; --bad-soft:#f7e4e2; --flag:#94600c; --flag-soft:#f7ecd8;
+  --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --r:8px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e131a; --surface:#151c25; --sunk:#1b2430; --ink:#e3e8ee; --muted:#97a3b2; --line:#2a3543;
+  --accent:#80b2df; --accent-ink:#0e131a; --accent-soft:#1b2b3c;
+  --good:#5cc592; --good-soft:#14281e; --bad:#ef837a; --bad-soft:#331c1a; --flag:#e2b259; --flag-soft:#2f2519;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e131a; --surface:#151c25; --sunk:#1b2430; --ink:#e3e8ee; --muted:#97a3b2; --line:#2a3543;
+  --accent:#80b2df; --accent-ink:#0e131a; --accent-soft:#1b2b3c;
+  --good:#5cc592; --good-soft:#14281e; --bad:#ef837a; --bad-soft:#331c1a; --flag:#e2b259; --flag-soft:#2f2519;
+  color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.col{max-width:760px;margin:0 auto}
+h1,h2,h3{line-height:1.2;text-wrap:balance;margin:0}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:9px 16px;font-weight:500;min-height:42px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45;cursor:default}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 10px;border-radius:999px;background:var(--sunk);color:var(--muted)}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.chip.ok .dot{background:var(--good)}
+.chip.err .dot{background:var(--bad)}
+
+/* Home */
+.home-head{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:24px}
+.home-head h1{font-size:30px;font-weight:700;letter-spacing:-.01em}
+.home-head p{margin:6px 0 0;color:var(--muted);max-width:60ch}
+.papers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.paper{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
+.paper-head{padding:16px 18px;border-bottom:1px solid var(--line)}
+.paper-head h2{font-size:20px}
+.paper-head .sub{font-size:13px;color:var(--muted);margin-top:6px;display:grid;gap:2px}
+.mock-row{display:grid;grid-template-columns:96px 1fr 1fr;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 18px}
+.mock-row:last-child{border-bottom:0}
+.mock-row:hover{background:var(--accent-soft)}
+.mock-name{font-weight:600}
+.mock-name small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.cell{font-size:13px;color:var(--muted);min-width:0}
+.cell b{color:var(--ink);font-weight:600}
+.cell .lab{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.bar{height:5px;border-radius:3px;background:var(--sunk);margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.recent{margin-top:28px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.recent h2{font-size:17px;margin-bottom:8px}
+.recent table{width:100%;border-collapse:collapse;font-size:14px}
+.recent td,.recent th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
+.recent th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.recent tr:last-child td{border-bottom:0}
+.histbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.histbar .muted{font-size:13px;flex:1 1 220px}
+.tablewrap{overflow-x:auto}
+
+/* Overlays */
+.overlay{position:fixed;inset:0;background:rgba(10,16,24,.55);display:flex;align-items:flex-start;justify-content:center;padding:max(24px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));z-index:50;overflow-y:auto}
+.dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:100%;max-width:560px;padding:20px;margin-top:6vh;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.dialog h2{font-size:20px;margin-bottom:4px}
+.seg{display:grid;gap:8px;margin:10px 0 16px}
+.seg button{display:flex;justify-content:space-between;gap:12px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:10px 12px}
+.seg button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.seg small{color:var(--muted);display:block;font-size:13px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:8px}
+.note{font-size:14px;color:var(--muted);margin:6px 0 0}
+
+/* Quiz */
+.qbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+.qbar-in{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.crumb{font-size:13px;color:var(--muted);min-width:0;flex:1 1 220px}
+.crumb b{color:var(--ink)}
+.qcount{font-weight:600}
+.timer{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:15px;padding:4px 10px;border-radius:6px;background:var(--sunk)}
+.timer.warn{background:var(--bad-soft);color:var(--bad)}
+.qbar .btn{min-height:36px;padding:6px 12px;font-size:14px}
+.btn.flagged{background:var(--flag-soft);border-color:var(--flag);color:var(--flag)}
+.progress{height:4px;background:var(--sunk)}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .2s}
+.score-pill{font-size:13px;font-weight:600;padding:4px 10px;border-radius:6px;background:var(--good-soft);color:var(--good)}
+.stem{font-size:17px;white-space:pre-line;margin:22px 0 18px}
+.subj-tag{font-size:12px;color:var(--muted)}
+.opts{display:grid;gap:10px}
+.opt{display:grid;grid-template-columns:38px 1fr 24px;gap:12px;align-items:start;text-align:left;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:12px 12px;line-height:1.5}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt .L{width:32px;height:32px;border-radius:6px;border:1.5px solid var(--line);display:grid;place-items:center;font-family:var(--mono);font-weight:600;font-size:15px}
+.opt .mark{font-weight:700;font-size:16px;text-align:center;padding-top:4px}
+.opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+.opt.sel .L{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.opt.right{border-color:var(--good);background:var(--good-soft)}
+.opt.right .L{background:var(--good);border-color:var(--good);color:var(--surface)}
+.opt.right .mark{color:var(--good)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opt.wrong .L{background:var(--bad);border-color:var(--bad);color:var(--surface)}
+.opt.wrong .mark{color:var(--bad)}
+.opt.dim{opacity:.62}
+.opt:disabled{cursor:default}
+.fb{margin-top:18px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.fb-head{padding:10px 14px;font-weight:700}
+.fb-head.good{background:var(--good-soft);color:var(--good)}
+.fb-head.bad{background:var(--bad-soft);color:var(--bad)}
+.fb-body{padding:12px 14px 14px;display:grid;gap:10px}
+.fb-body p{margin:0}
+.fb-label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:2px}
+.lp{border-left:3px solid var(--accent);padding-left:12px;white-space:pre-line}
+.xnote{background:var(--flag-soft);color:var(--flag);border-radius:6px;padding:8px 10px;font-size:14px;font-weight:500}
+.meta{font-size:13px;color:var(--muted)}
+details summary{cursor:pointer;color:var(--accent);font-size:14px;font-weight:500}
+details p{font-size:14px;margin-top:8px}
+.qnav{display:flex;justify-content:space-between;gap:10px;margin-top:22px}
+.kbd{font-size:12px;color:var(--muted);text-align:center;margin-top:14px}
+.navgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;margin:12px 0;max-height:52vh;overflow-y:auto;padding:2px}
+.navgrid button{height:38px;border:1px solid var(--line);border-radius:6px;background:var(--surface);font-family:var(--mono);font-size:13px;position:relative}
+.navgrid .ans{background:var(--accent-soft);border-color:var(--accent)}
+.navgrid .ok{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.navgrid .no{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.navgrid .cur{box-shadow:inset 0 0 0 2px var(--ink)}
+.navgrid .fl::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--flag)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:1px solid var(--line);background:var(--surface)}
+.legend .l-ans::before{background:var(--accent-soft);border-color:var(--accent)}
+.legend .l-ok::before{background:var(--good-soft);border-color:var(--good)}
+.legend .l-no::before{background:var(--bad-soft);border-color:var(--bad)}
+.legend .l-fl::before{background:var(--flag);border-color:var(--flag);border-radius:50%}
+
+/* Results */
+.res-head{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;margin:10px 0 18px}
+.big{font-size:52px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.big small{font-size:22px;color:var(--muted);font-weight:500}
+.verdict{font-size:15px;padding:6px 12px;border-radius:6px;font-weight:600}
+.verdict.good{background:var(--good-soft);color:var(--good)}
+.verdict.mid{background:var(--flag-soft);color:var(--flag)}
+.verdict.bad{background:var(--bad-soft);color:var(--bad)}
+.subj{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:24px}
+.subj td,.subj th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.subj th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.subj td.num{font-family:var(--mono);white-space:nowrap}
+.subj .bar{width:120px;margin:0}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.filters button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.rv{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);margin-bottom:8px;overflow:hidden}
+.rv>summary{list-style:none;display:grid;grid-template-columns:52px 28px 1fr auto;gap:8px;align-items:center;padding:10px 12px;color:var(--ink);font-weight:400}
+.rv>summary::-webkit-details-marker{display:none}
+.rv .st{font-weight:700}
+.rv .st.ok{color:var(--good)} .rv .st.no{color:var(--bad)} .rv .st.na{color:var(--muted)}
+.rv .rv-sub{font-size:13px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv .rv-ans{font-family:var(--mono);font-size:13px;white-space:nowrap}
+.rv-body{padding:0 14px 14px}
+.rv-body .stem{font-size:15px;margin:6px 0 12px}
+.rv-body .opt{padding:8px 10px;font-size:14px}
+.rv-body .opt .L{width:26px;height:26px;font-size:13px}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+@media (max-width:560px){
+  .wide{display:none}
+  .qbar-in{gap:6px 8px;padding-block:8px}
+  .crumb{flex-basis:calc(100% - 110px);font-size:12px}
+  .qbar .btn{min-height:34px;padding:4px 10px;font-size:13px}
+  .timer{font-size:13px;padding:4px 8px}
+  .mock-row{grid-template-columns:72px 1fr 1fr;padding:10px 14px}
+  .stem{font-size:16px}
+  .opt{grid-template-columns:32px 1fr 18px;gap:10px;padding:10px}
+  .big{font-size:42px}
+  .rv>summary{grid-template-columns:44px 22px 1fr}
+  .rv .rv-ans{grid-column:3}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="home">
+  <div class="wrap">
+    <div class="home-head">
+      <div>
+        <div class="eyebrow">Solicitors Qualifying Examination · Part 1</div>
+        <h1>SQE1 Mock Practice <span style="font-size:.5em;font-weight:500;color:var(--muted)">phone copy</span></h1>
+        <p>20 mock papers, 3,400 single best answer questions. Learning mode shows the answer, why it is right and the learning point after each question. Exam mode runs to time, like the Pearson VUE screen, and marks the paper at the end.</p>
+        <p class="muted" style="margin-top:6px">Papers marked v2 are rebuilt to the form of the SRA’s past exam questions (December 2026): plain answer options with nothing in their length or punctuation that points to the answer, and longer scenarios. Papers marked v3 go further: every answer option is one that would be right on slightly different facts, so the answer has to come from the scenario. FLK1 Mock 01 and FLK1 Mock 02 Session 1 keep the earlier long-form options. The study plan is Mocks 01 to 06 of each paper, six FLK1 and six FLK2, with the planned dates shown beside each. Mocks 07 to 10 are spares in the older form.</p>
+      </div>
+      <span id="saveChip" class="chip"><span class="dot"></span><span id="saveText">Connecting…</span></span>
+    </div>
+    <div class="papers" id="papers"></div>
+    <section class="recent" aria-labelledby="recentH">
+      <h2 id="recentH">Recent results</h2>
+      <div id="recent" class="tablewrap"><p class="muted" style="margin:0">Finished sessions appear here, with your score.</p></div>
+      <div class="histbar">
+        <span class="muted" id="histNote">Move your results and unfinished sessions between copies of this app (online, offline, other profile).</span>
+        <button id="histSave" class="btn" type="button">Save results to a file</button>
+        <button id="histLoad" class="btn" type="button">Load results from a file</button>
+        <input id="histFile" type="file" accept=".json,application/json" hidden>
+      </div>
+      <div class="histbar" id="syncBar">
+        <span class="muted" id="syncNote">Sync is off.</span>
+        <span id="syncSetup" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="syncKey" type="password" autocomplete="off" placeholder="Paste sync key" style="font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;min-width:200px"><button id="syncGo" class="btn" type="button">Turn on sync</button></span>
+        <span id="syncOff" style="display:flex;gap:8px"><button id="syncBtn" class="btn" type="button">Sync now</button><button id="syncStop" class="btn ghost" type="button">Turn off</button></span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="quiz" hidden>
+  <div class="qbar">
+    <div class="qbar-in">
+      <div class="crumb"><b id="crumbPaper"></b> <span id="crumbSess"></span><br><span class="qcount" id="qCount"></span></div>
+      <span id="scorePill" class="score-pill" hidden></span>
+      <span id="timer" class="timer">0:00</span>
+      <button id="flagBtn" class="btn" type="button" hidden>Flag</button>
+      <button id="navBtn" class="btn" type="button">Navigator</button>
+      <button id="endBtn" class="btn" type="button">End</button>
+      <button id="exitBtn" class="btn ghost" type="button" title="Save and return to the paper list"><span class="wide">Save &amp; </span>Exit</button>
+    </div>
+    <div class="progress"><i id="progBar" style="width:0%"></i></div>
+  </div>
+  <div class="wrap">
+    <div class="col">
+      <div class="subj-tag" id="subjTag"></div>
+      <div class="stem" id="stem"></div>
+      <div class="opts" id="opts" role="group" aria-label="Answer options"></div>
+      <div id="fb" aria-live="polite"></div>
+      <div class="qnav">
+        <button id="prevBtn" class="btn" type="button">← Previous</button>
+        <button id="nextBtn" class="btn primary" type="button">Next →</button>
+      </div>
+      <div class="kbd">Keys: A–E to answer · → or Enter next · ← previous<span id="kbdFlag"> · F flag</span></div>
+    </div>
+  </div>
+</div>
+
+<div id="results" hidden>
+  <div class="wrap">
+    <div class="col">
+      <button id="resHome" class="btn ghost" type="button">← All papers</button>
+      <div class="eyebrow" style="margin-top:16px" id="resCrumb"></div>
+      <div class="res-head">
+        <div><div class="big" id="resScore"></div><div class="muted" id="resSub"></div></div>
+        <span class="verdict" id="resVerdict"></span>
+      </div>
+      <div class="tablewrap"><table class="subj"><thead><tr><th>Subject</th><th>Score</th><th></th></tr></thead><tbody id="resSubj"></tbody></table></div>
+      <h2 style="font-size:19px">Review answers</h2>
+      <div class="filters" id="resFilters"></div>
+      <div id="resList"></div>
+    </div>
+  </div>
+</div>
+
+<div id="overlay" class="overlay" hidden></div>
+
+<script>
+const OFFLINE=true;const SW_CACHE="sqe1-3d2d0e49e5";
+const PLAN={"FLK1-01":"sat","FLK1-02":"sat","FLK1-03":"sat","FLK2-01":"sat","FLK2-02":"15 to 17 Dec, learning","FLK2-03":"18 to 20 Dec, learning","FLK2-04":"20 to 23 Dec, learning","FLK1-04":"26 and 27 Dec, learning","FLK1-05":"28 to 31 Dec, learning","FLK1-06":"2 and 3 Jan, exam mode","FLK2-05":"14 and 15 Jan, exam mode","FLK2-06":"16 and 17 Jan, learning"};
+const MOCKS={"FLK1":[["FLK1-01","v1.2"],["FLK1-02","v1.1"],["FLK1-03","v1"],["FLK1-04","v3"],["FLK1-05","v3"],["FLK1-06","v3"],["FLK1-07","v1"],["FLK1-08","v1"],["FLK1-09","v1"],["FLK1-10","v1"]],"FLK2":[["FLK2-01","v1"],["FLK2-02","v3"],["FLK2-03","v3"],["FLK2-04","v3"],["FLK2-05","v3"],["FLK2-06","v3"],["FLK2-07","v1"],["FLK2-08","v1"],["FLK2-09","v1"],["FLK2-10","v1"]]};
+const PAPER={FLK1:{s1:"Business Law & Practice · Dispute Resolution · Legal Services",s2:"Contract · Tort · Legal System & Constitutional"},FLK2:{s1:"Wills & Estates · Trusts · Land Law",s2:"Property Practice · Criminal Liability · Criminal Practice"}};
+const SESS={s1:{label:"Session 1",range:[1,85],mins:153,desc:"Questions 1–85"},s2:{label:"Session 2",range:[86,170],mins:153,desc:"Questions 86–170"},full:{label:"Full paper",range:[1,170],mins:306,desc:"All 170 questions"}};
+const MODES={learn:{label:"Learning mode",desc:"Answer, then see why and the learning point. Next question."},exam:{label:"Exam mode",desc:"2h 33m per 85 questions, flag for review, marked at the end."}};
+const L5="ABCDE", TARGET=65;
+let EXTRA=true;try{const v=localStorage.getItem("sqe1:extra");if(v!==null)EXTRA=v==="1"}catch(e){}
+const mult=()=>EXTRA?1.25:1;
+const paceTarget=()=>153*60*mult()/85;
+const $=id=>document.getElementById(id);
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const mockLabel=k=>`${k.slice(0,4)} · Mock ${k.slice(5)}`;
+const fmt=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}`:`${m}:${String(x).padStart(2,"0")}`};
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+
+/* ---------- Storage: account store when available, browser copy always ---------- */
+let DB=null;
+const LS={
+  get(k){try{const v=localStorage.getItem("sqe1:"+k);return v?JSON.parse(v):null}catch(e){return null}},
+  set(k,v){try{localStorage.setItem("sqe1:"+k,JSON.stringify(v))}catch(e){}},
+  list(c){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("sqe1:"+c+"/")){try{out.push(JSON.parse(localStorage.getItem(k)))}catch(e){}}}}catch(e){}return out}
+};
+const plain=o=>o==null?null:JSON.parse(JSON.stringify(o));
+function withTimeout(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),ms))])}
+async function sGet(path){
+  if(DB){try{const s=await withTimeout(DB.doc(path).get(),10000);if(s.exists)return plain(s.data())}catch(e){}}
+  return LS.get(path);
+}
+async function sList(coll){
+  if(DB){try{const q=await withTimeout(DB.collection(coll).get(),10000);const rows=q.docs.map(d=>plain(d.data()));const ids=new Set(rows.map(r=>r&&r.id));for(const r of LS.list(coll))if(r&&!ids.has(r.id))rows.push(r);return rows}catch(e){setSave("err","Couldn’t reach your saved results; showing this browser’s copy")}}
+  return LS.list(coll);
+}
+const pending=new Map(),running=new Set();
+function sSet(path,obj){LS.set(path,obj);if(!DB)return;pending.set(path,obj);pump(path)}
+async function pump(path){
+  if(running.has(path))return;running.add(path);
+  try{while(pending.has(path)){const v=pending.get(path);pending.delete(path);
+    try{await DB.doc(path).set(v);setSave("ok")}
+    catch(e){if(e&&e.code==="unavailable"){await sleep(700+Math.random()*900);try{await DB.doc(path).set(v);setSave("ok")}catch(e2){setSave("err")}}else if(e&&e.code==="quota_exceeded"){setSave("err","Storage is full: older results need clearing")}else setSave("err")}}}
+  finally{running.delete(path)}
+}
+function setSave(state,msg){
+  const c=$("saveChip");c.className="chip"+(state==="ok"?" ok":state==="err"?" err":"");
+  $("saveText").textContent=msg||(state==="ok"?"Saving to your account":state==="err"?"Last save failed; kept in this browser":"Saved on this phone");
+}
+
+/* ---------- Data ---------- */
+const cache={};
+async function loadMock(key){
+  if(cache[key])return cache[key];
+  const r=await fetch(`data/${key}.json`);if(!r.ok)throw new Error("load");
+  return cache[key]=await r.json();
+}
+
+/* ---------- Home ---------- */
+let PROG={},ATT=[];
+async function refreshHome(){
+  const [p,a]=await Promise.all([sList("progress"),sList("attempts")]);
+  PROG={};for(const x of p)if(x&&x.id)PROG[x.id]=x;
+  ATT=a.filter(x=>x&&x.finishedAt).sort((x,y)=>y.finishedAt-x.finishedAt);
+  renderHome();
+}
+function cellFor(key,sess){
+  const live=["learn","exam"].map(m=>PROG[`${key}-${sess}-${m}`]).filter(x=>x&&x.status==="active"&&Object.keys(x.answers||{}).length);
+  const total=sess==="full"?170:85;
+  const d=el("div","cell");d.append(el("span","lab",SESS[sess].label));
+  if(live.length){const x=live.sort((a,b)=>b.updatedAt-a.updatedAt)[0];const n=Object.keys(x.answers).length;
+    const t=el("span");t.append(el("b",null,`${n}/${total}`)," in progress");d.append(t);const b=el("div","bar");const i=el("i");i.style.width=pct(n,total)+"%";b.append(i);d.append(b);return d}
+  const last=ATT.find(x=>x.key===key&&x.sess===sess);
+  if(last){const t=el("span");t.append(el("b",null,pct(last.correct,last.total)+"%"),` ${last.mode==="exam"?"exam":"learning"}`);d.append(t);const b=el("div","bar");const i=el("i");i.style.width=pct(last.correct,last.total)+"%";b.append(i);d.append(b);return d}
+  d.append(el("span",null,"Not started"));return d;
+}
+function renderHome(){
+  const wrap=$("papers");wrap.textContent="";
+  for(const P of ["FLK1","FLK2"]){
+    const card=el("section","paper");const h=el("div","paper-head");h.append(el("h2",null,P==="FLK1"?"FLK1 papers":"FLK2 papers"));
+    const sub=el("div","sub");sub.append(el("span",null,"Session 1: "+PAPER[P].s1),el("span",null,"Session 2: "+PAPER[P].s2));h.append(sub);card.append(h);
+    for(const [key,ver] of MOCKS[P]){
+      if(key.slice(5)==="07"){const sp=el("p","muted","Spare papers, not in the study plan and not rebuilt:");sp.style.padding="14px 18px 0";sp.style.margin="0";card.append(sp)}
+      const row=el("button","mock-row");row.type="button";row.setAttribute("aria-label",`Open ${mockLabel(key)}`);
+      const nm=el("div","mock-name",`Mock ${key.slice(5)}`);nm.append(el("small",null,ver+(PLAN[key]?" · "+PLAN[key]:"")));
+      row.append(nm,cellFor(key,"s1"),cellFor(key,"s2"));row.onclick=()=>openSetup(key);card.append(row);
+    }
+    wrap.append(card);
+  }
+  const rc=$("recent");
+  if(!ATT.length){rc.textContent="";rc.append(el("p","muted","Finished sessions appear here, with your score."));return}
+  const t=el("table");const hd=el("tr");for(const x of ["Date","Paper","Session","Mode","Score"])hd.append(el("th",null,x));t.append(hd);
+  for(const a of ATT.slice(0,12)){const tr=el("tr");
+    tr.append(el("td",null,new Date(a.finishedAt).toLocaleDateString(undefined,{day:"numeric",month:"short"})),el("td",null,mockLabel(a.key)),el("td",null,SESS[a.sess].label),el("td",null,a.mode==="exam"?"Exam":"Learning"));
+    const sc=el("td","mono",`${a.correct}/${a.total} · ${pct(a.correct,a.total)}%`);tr.append(sc);t.append(tr)}
+  rc.textContent="";rc.append(t);
+}
+
+/* ---------- Setup dialog ---------- */
+let SETUP={key:null,sess:"s1",mode:"learn"},setupTok=0;
+function openSetup(key){SETUP.key=key;drawSetup()}
+async function drawSetup(){
+  const ov=$("overlay");ov.hidden=false;ov.textContent="";
+  const d=el("div","dialog");d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-labelledby","setupH");
+  const h=el("h2",null,mockLabel(SETUP.key));h.id="setupH";d.append(h);
+  d.append(el("p","note","Choose a session and a mode."));
+  const s1=el("div","seg");
+  for(const s of ["s1","s2","full"]){const b=el("button");b.type="button";b.setAttribute("aria-pressed",String(SETUP.sess===s));
+    const l=el("span");l.append(el("b",null,SESS[s].label),el("small",null,s==="full"?"All 170 questions, both sessions":PAPER[SETUP.key.slice(0,4)][s]));
+    b.append(l,el("small",null,SESS[s].desc));b.onclick=()=>{SETUP.sess=s;drawSetup()};s1.append(b)}
+  d.append(s1);
+  const s2=el("div","seg");
+  for(const m of ["learn","exam"]){const b=el("button");b.type="button";b.setAttribute("aria-pressed",String(SETUP.mode===m));
+    const l=el("span");l.append(el("b",null,MODES[m].label),el("small",null,m==="exam"?`${fmt(SESS[SETUP.sess].mins*60*mult())} on the clock${EXTRA?" (includes your 25% extra time)":""}, flag for review, marked at the end.`:MODES[m].desc));
+    b.append(l);b.onclick=()=>{SETUP.mode=m;drawSetup()};s2.append(b)}
+  d.append(s2);
+  const s3=el("div","seg");const xb=el("button");xb.type="button";xb.setAttribute("aria-pressed",String(EXTRA));
+  const xl=el("span");xl.append(el("b",null,"25% extra time: "+(EXTRA?"on":"off")),el("small",null,`Exam clock ${fmt(153*60*mult())} per 85-question session; target pace ${fmt(paceTarget())} a question.`));
+  xb.append(xl);xb.onclick=()=>{EXTRA=!EXTRA;try{localStorage.setItem("sqe1:extra",EXTRA?"1":"0")}catch(e){}drawSetup()};s3.append(xb);d.append(s3);
+  const info=el("p","note","Checking for a saved session…");d.append(info);
+  const act=el("div","actions");const close=el("button","btn ghost","Cancel");close.type="button";close.onclick=closeOverlay;
+  const fresh=el("button","btn","Start over");fresh.type="button";fresh.hidden=true;
+  const go=el("button","btn primary","Start");go.type="button";
+  act.append(close,fresh,go);d.append(act);ov.append(d);go.focus();
+  const id=`${SETUP.key}-${SETUP.sess}-${SETUP.mode}`,tok=++setupTok;
+  const saved=await sGet("progress/"+id);
+  if(tok!==setupTok||ov.hidden)return;
+  const n=saved&&saved.status==="active"?Object.keys(saved.answers||{}).length:0;
+  if(n){info.textContent=`You have a saved session: ${n} answered`+(SETUP.mode==="exam"&&saved.remaining!=null?`, ${fmt(saved.remaining)} left on the clock.`:".");go.textContent="Resume";fresh.hidden=false;
+    fresh.onclick=()=>{closeOverlay();startQuiz(SETUP.key,SETUP.sess,SETUP.mode,null)};go.onclick=()=>{closeOverlay();startQuiz(SETUP.key,SETUP.sess,SETUP.mode,saved)}}
+  else{info.textContent=SETUP.mode==="exam"?"The clock pauses if you leave the page or press Save & exit.":"Your answers save as you go, so you can stop and resume any time.";go.onclick=()=>{closeOverlay();startQuiz(SETUP.key,SETUP.sess,SETUP.mode,null)}}
+}
+function closeOverlay(){const ov=$("overlay");ov.hidden=true;ov.textContent=""}
+$("overlay").addEventListener("click",e=>{if(e.target.id==="overlay")closeOverlay()});
+
+/* ---------- Quiz ---------- */
+let Q=null,tick=null;
+function show(view){for(const v of ["home","quiz","results"])$(v).hidden=v!==view;window.scrollTo(0,0)}
+async function startQuiz(key,sess,mode,saved){
+  let all;try{all=await loadMock(key)}catch(e){alertBox("This paper didn’t load. Check your connection and try again.");return}
+  const [a,b]=SESS[sess].range;const qs=all.filter(q=>q.n>=a&&q.n<=b);
+  const id=`${key}-${sess}-${mode}`;
+  Q={id,key,sess,mode,qs,answers:{},flags:[],idx:0,remaining:SESS[sess].mins*60*mult(),elapsed:0,startedAt:Date.now(),status:"active"};
+  if(saved){Object.assign(Q,{answers:saved.answers||{},flags:saved.flags||[],remaining:saved.remaining??Q.remaining,elapsed:saved.elapsed||0,startedAt:saved.startedAt||Date.now()});
+    const firstOpen=qs.findIndex(q=>!Q.answers[q.n]);Q.idx=Math.max(0,Math.min(qs.length-1,saved.cur!=null?saved.cur:(firstOpen<0?0:firstOpen)))}
+  $("crumbPaper").textContent=mockLabel(key);$("crumbSess").textContent=`· ${SESS[sess].label} · ${mode==="exam"?"Exam mode":"Learning mode"}`;
+  $("flagBtn").hidden=mode!=="exam";$("kbdFlag").hidden=mode!=="exam";$("scorePill").hidden=mode!=="learn";
+  $("endBtn").textContent=mode==="exam"?"End session":"Finish";
+  show("quiz");renderQ();saveProgress();startClock();
+}
+function cur(){return Q.qs[Q.idx]}
+function saveProgress(){if(!Q)return;sSet("progress/"+Q.id,{id:Q.id,key:Q.key,sess:Q.sess,mode:Q.mode,answers:Q.answers,flags:Q.flags,cur:Q.idx,remaining:Math.round(Q.remaining),elapsed:Math.round(Q.elapsed),startedAt:Q.startedAt,status:Q.status,updatedAt:Date.now()})}
+function startClock(){clearInterval(tick);let last=Date.now();
+  tick=setInterval(()=>{const now=Date.now(),dt=(now-last)/1000;last=now;if(document.hidden||!Q||$("quiz").hidden||!$("overlay").hidden)return;if(Q.mode==="learn"&&Q.answers[cur().n]){drawClock();return}
+    Q.elapsed+=dt;if(Q.mode==="exam"){Q.remaining-=dt;if(Q.remaining<=0){Q.remaining=0;drawClock();endSession(true);return}}drawClock()},1000);drawClock()}
+function drawClock(){const t=$("timer");
+  if(Q.mode==="exam"){t.textContent=fmt(Q.remaining);t.classList.toggle("warn",Q.remaining<600);t.title="Time remaining"}
+  else{const n=Object.keys(Q.answers).length;t.textContent=fmt(Q.elapsed)+(n?` · ${fmt(Q.elapsed/n)}/q`:"");t.classList.toggle("warn",n>=5&&Q.elapsed/n>paceTarget());t.title=`Answering time only: the clock pauses once you answer and restarts on the next unanswered question. Average per question (exam pace ${fmt(paceTarget())} a question${EXTRA?" with your 25% extra time":""})`}}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&Q&&!$("quiz").hidden)saveProgress()});
+
+function renderQ(){
+  const q=cur(),n=Q.qs.length,ans=Q.answers[q.n],learn=Q.mode==="learn",locked=learn&&!!ans;
+  $("qCount").textContent=`Question ${Q.idx+1} of ${n}`+(Q.sess!=="s1"&&Q.qs[0].n!==1?` (paper Q${q.n})`:"");
+  const done=Object.keys(Q.answers).length;$("progBar").style.width=pct(done,n)+"%";
+  if(learn){const c=Q.qs.filter(x=>Q.answers[x.n]&&Q.answers[x.n]===x.c).length;$("scorePill").textContent=`${c}/${done} correct`}
+  $("subjTag").textContent=learn&&locked?`${q.s} · ${q.t}`:"";
+  $("stem").textContent=q.q;
+  const box=$("opts");box.textContent="";
+  q.o.forEach((txt,i)=>{const L=L5[i];const b=el("button","opt");b.type="button";b.dataset.l=L;
+    b.append(el("span","L",L),el("span",null,txt),el("span","mark",""));
+    if(locked){b.disabled=true;if(L===q.c){b.classList.add("right");b.lastChild.textContent="✓"}else if(L===ans){b.classList.add("wrong");b.lastChild.textContent="✗"}else b.classList.add("dim")}
+    else if(ans===L){b.classList.add("sel");b.setAttribute("aria-pressed","true")}
+    b.setAttribute("aria-label",`Option ${L}: ${txt}`);
+    b.onclick=()=>choose(L);box.append(b)});
+  const fb=$("fb");fb.textContent="";
+  if(locked)fb.append(feedback(q,ans));
+  $("prevBtn").disabled=Q.idx===0;
+  $("nextBtn").textContent=Q.idx===n-1?(learn?"See results →":"Review & end →"):"Next →";
+  const fl=$("flagBtn");const isF=Q.flags.includes(q.n);fl.classList.toggle("flagged",isF);fl.textContent=isF?"Flagged":"Flag";fl.setAttribute("aria-pressed",String(isF));
+  drawClock();
+}
+function feedback(q,ans){
+  const ok=ans===q.c;const w=el("div","fb");
+  w.append(el("div","fb-head "+(ok?"good":"bad"),ok?`✓ Correct: ${q.c}`:`✗ Incorrect. You chose ${ans}; the answer is ${q.c}.`));
+  const body=el("div","fb-body");
+  const p1=el("p");p1.append(el("span","fb-label","Why"),document.createTextNode(q.w));
+  const p2=el("p","lp");p2.append(el("span","fb-label","Learning point"),document.createTextNode(q.l));
+  const p3=el("p","meta","Authority: "+q.a);
+  const px=q.xn?el("p","xnote",q.xn):null;
+  const det=el("details");det.append(el("summary",null,"Full explanation (each option)"),el("p",null,q.e));
+  body.append(p1,p2);if(px)body.append(px);body.append(p3,det);w.append(body);return w;
+}
+function choose(L){const q=cur();if(Q.mode==="learn"&&Q.answers[q.n])return;Q.answers[q.n]=L;saveProgress();renderQ();
+  if(Q.mode==="learn")$("fb").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"nearest"})}
+function go(d){const n=Q.qs.length;if(Q.idx+d>=n){endSession(false);return}Q.idx=Math.max(0,Math.min(n-1,Q.idx+d));saveProgress();renderQ();window.scrollTo(0,0)}
+$("prevBtn").onclick=()=>go(-1);$("nextBtn").onclick=()=>go(1);
+$("flagBtn").onclick=()=>{const n=cur().n;const i=Q.flags.indexOf(n);if(i<0)Q.flags.push(n);else Q.flags.splice(i,1);saveProgress();renderQ()};
+$("navBtn").onclick=openNav;$("endBtn").onclick=()=>endSession(false);
+$("exitBtn").onclick=()=>{saveProgress();clearInterval(tick);Q=null;show("home");refreshHome()};
+
+function openNav(){
+  const ov=$("overlay");ov.hidden=false;ov.textContent="";const d=el("div","dialog");d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");
+  d.append(el("h2",null,"Navigator"));
+  const lg=el("div","legend");
+  if(Q.mode==="learn")lg.append(el("span","l-ok","Correct"),el("span","l-no","Incorrect"),el("span",null,"Not answered"));
+  else lg.append(el("span","l-ans","Answered"),el("span",null,"Not answered"),el("span","l-fl","Flagged"));
+  d.append(lg);
+  const g=el("div","navgrid");
+  Q.qs.forEach((q,i)=>{const a=Q.answers[q.n];const b=el("button",null,String(i+1));b.type="button";
+    if(a)b.classList.add(Q.mode==="learn"?(a===q.c?"ok":"no"):"ans");if(Q.flags.includes(q.n))b.classList.add("fl");if(i===Q.idx)b.classList.add("cur");
+    b.setAttribute("aria-label",`Question ${i+1}${a?", answered":", not answered"}${Q.flags.includes(q.n)?", flagged":""}`);
+    b.onclick=()=>{Q.idx=i;closeOverlay();saveProgress();renderQ();window.scrollTo(0,0)};g.append(b)});
+  d.append(g);
+  const un=Q.qs.filter(q=>!Q.answers[q.n]).length;d.append(el("p","note",`${Q.qs.length-un} answered · ${un} not answered`+(Q.mode==="exam"?` · ${Q.flags.length} flagged`:"")));
+  const act=el("div","actions");const c=el("button","btn ghost","Back to question");c.type="button";c.onclick=closeOverlay;
+  const e=el("button","btn",Q.mode==="exam"?"End session":"Finish & see results");e.type="button";e.onclick=()=>{closeOverlay();endSession(false)};
+  act.append(c,e);d.append(act);ov.append(d);c.focus();
+}
+function confirmBox(title,text,okLabel,onOk){
+  const ov=$("overlay");ov.hidden=false;ov.textContent="";const d=el("div","dialog");d.setAttribute("role","alertdialog");d.setAttribute("aria-modal","true");
+  d.append(el("h2",null,title),el("p","note",text));const act=el("div","actions");
+  const c=el("button","btn ghost","Go back");c.type="button";c.onclick=closeOverlay;const o=el("button","btn primary",okLabel);o.type="button";o.onclick=()=>{closeOverlay();onOk()};
+  act.append(c,o);d.append(act);ov.append(d);c.focus();
+}
+function alertBox(text){const ov=$("overlay");ov.hidden=false;ov.textContent="";const d=el("div","dialog");d.append(el("p",null,text));const a=el("div","actions");const b=el("button","btn primary","OK");b.type="button";b.onclick=closeOverlay;a.append(b);d.append(a);ov.append(d);b.focus()}
+
+function endSession(timeUp){
+  const un=Q.qs.filter(q=>!Q.answers[q.n]).length;
+  const finish=()=>{clearInterval(tick);Q.status="done";saveProgress();
+    const r=score(Q.qs,Q.answers);
+    const att={id:`${Q.id}-${Date.now()}`,key:Q.key,sess:Q.sess,mode:Q.mode,finishedAt:Date.now(),durationSec:Math.round(Q.elapsed),total:r.t,answered:r.a,correct:r.c,answers:Q.answers,flags:Q.flags,bySubject:r.subj,wrong:Q.qs.filter(q=>Q.answers[q.n]&&Q.answers[q.n]!==q.c).map(q=>q.n),timeUp:!!timeUp};
+    if(r.a>0)sSet("attempts/"+att.id,att);
+    showResults(Q,att);Q=null;};
+  if(timeUp){finish();return}
+  if(Q.mode==="exam")confirmBox("End this session?",un?`${un} question${un>1?"s are":" is"} not answered`+(Q.flags.length?` and ${Q.flags.length} flagged.`:".")+" Unanswered questions score zero.":"All questions answered. Your paper will be marked.","End session",finish);
+  else confirmBox("Finish and see results?",un?`${un} question${un>1?"s are":" is"} not answered yet. They count as not attempted.`:"You have answered every question.","See results",finish);
+}
+function score(qs,answers){let c=0,a=0;const subj={};for(const q of qs){const s=subj[q.s]||(subj[q.s]={c:0,a:0,t:0});s.t++;const x=answers[q.n];if(x){a++;s.a++;if(x===q.c){c++;s.c++}}}return{c,a,t:qs.length,subj}}
+
+/* ---------- Results ---------- */
+let RES=null;
+function showResults(state,att){
+  RES={qs:state.qs,answers:att.answers,flags:att.flags||[],filter:"wrong",mode:att.mode};
+  $("resCrumb").textContent=`${mockLabel(att.key)} · ${SESS[att.sess].label} · ${att.mode==="exam"?"Exam mode":"Learning mode"}`;
+  const p=pct(att.correct,att.total);
+  $("resScore").textContent="";$("resScore").append(`${att.correct}`,el("small",null,` / ${att.total} · ${p}%`));
+  $("resSub").textContent=`${att.answered} answered · time ${fmt(att.durationSec)}`+(att.timeUp?" · time ran out":"");
+  const v=$("resVerdict");v.className="verdict "+(p>=TARGET?"good":p>=55?"mid":"bad");
+  v.textContent=p>=TARGET?`At or above the ${TARGET}% target`:p>=55?`Borderline: target is ${TARGET}%`:`Below the ${TARGET}% target`;
+  const tb=$("resSubj");tb.textContent="";
+  for(const [s,x] of Object.entries(att.bySubject).sort((a,b)=>pct(a[1].c,a[1].t)-pct(b[1].c,b[1].t))){const tr=el("tr");tr.append(el("td",null,s),el("td","num",`${x.c}/${x.t} · ${pct(x.c,x.t)}%`));
+    const td=el("td");const b=el("div","bar");const i=el("i");i.style.width=pct(x.c,x.t)+"%";b.append(i);td.append(b);tr.append(td);tb.append(tr)}
+  drawFilters();drawReview();show("results");
+}
+function drawFilters(){const f=$("resFilters");f.textContent="";
+  const wrong=RES.qs.filter(q=>RES.answers[q.n]&&RES.answers[q.n]!==q.c).length,un=RES.qs.filter(q=>!RES.answers[q.n]).length;
+  const opts=[["wrong",`Incorrect (${wrong})`],["un",`Not answered (${un})`],["all",`All (${RES.qs.length})`]];
+  if(RES.flags.length)opts.splice(2,0,["flag",`Flagged (${RES.flags.length})`]);
+  for(const [k,l] of opts){const b=el("button","btn",l);b.type="button";b.setAttribute("aria-pressed",String(RES.filter===k));b.onclick=()=>{RES.filter=k;drawFilters();drawReview()};f.append(b)}}
+function drawReview(){
+  const list=$("resList");list.textContent="";
+  const qs=RES.qs.filter(q=>{const a=RES.answers[q.n];return RES.filter==="all"||(RES.filter==="wrong"&&a&&a!==q.c)||(RES.filter==="un"&&!a)||(RES.filter==="flag"&&RES.flags.includes(q.n))});
+  if(!qs.length){list.append(el("div","empty","Nothing to show here."));return}
+  for(const q of qs){const a=RES.answers[q.n];const d=el("details","rv");const s=el("summary");
+    const st=el("span","st "+(!a?"na":a===q.c?"ok":"no"),!a?"–":a===q.c?"✓":"✗");
+    s.append(el("span","mono",`Q${q.n}`),st,el("span","rv-sub",`${q.s} · ${q.t}`),el("span","rv-ans",a?`You ${a} · Ans ${q.c}`:`Ans ${q.c}`));d.append(s);
+    d.addEventListener("toggle",()=>{if(!d.open||d.dataset.built)return;d.dataset.built="1";const b=el("div","rv-body");b.append(el("div","stem",q.q));
+      const os=el("div","opts");q.o.forEach((t,i)=>{const L=L5[i];const o=el("div","opt");o.append(el("span","L",L),el("span",null,t),el("span","mark",""));
+        if(L===q.c){o.classList.add("right");o.lastChild.textContent="✓"}else if(L===a){o.classList.add("wrong");o.lastChild.textContent="✗"}else o.classList.add("dim");os.append(o)});
+      b.append(os,feedback(q,a||"none"));if(!a)b.lastChild.firstChild.textContent=`Not answered. The answer is ${q.c}.`;d.append(b)});
+    list.append(d)}
+}
+$("resHome").onclick=()=>{show("home");refreshHome()};
+
+/* ---------- Keyboard ---------- */
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!$("overlay").hidden){closeOverlay();return}
+  if($("quiz").hidden||!$("overlay").hidden||!Q||e.metaKey||e.ctrlKey||e.altKey)return;
+  const k=e.key.toUpperCase();
+  if(k.length===1&&(L5.includes(k)||"12345".includes(k))){const L=L5.includes(k)?k:L5["12345".indexOf(k)];e.preventDefault();choose(L);return}
+  if(e.key==="ArrowRight"||(e.key==="Enter"&&document.activeElement.tagName!=="BUTTON")){e.preventDefault();go(1)}
+  else if(e.key==="ArrowLeft"){e.preventDefault();go(-1)}
+  else if(k==="F"&&Q.mode==="exam"){$("flagBtn").click()}
+});
+
+
+/* ---------- Results file: save and load (merges, never deletes) ---------- */
+async function histCollect(){const [p,a]=await Promise.all([sList("progress"),sList("attempts")]);
+  return {app:"sqe1-mock-practice",format:1,exportedAt:new Date().toISOString(),from:(typeof OFFLINE!=="undefined"&&OFFLINE)?"offline":"online",attempts:a.filter(x=>x&&x.id),progress:p.filter(x=>x&&x.id)}}
+async function histMerge(obj){
+  if(!obj||obj.app!=="sqe1-mock-practice"||!Array.isArray(obj.attempts)||!Array.isArray(obj.progress))throw new Error("format");
+  const [p,a]=await Promise.all([sList("progress"),sList("attempts")]);
+  const haveA=new Set(a.map(x=>x&&x.id)),haveP={};for(const x of p)if(x&&x.id)haveP[x.id]=x;
+  let na=0,np=0;
+  for(const x of obj.attempts){if(!x||typeof x.id!=="string"||!/^FLK[12]-\d\d-(s1|s2|full)-(learn|exam)-\d+$/.test(x.id)||haveA.has(x.id))continue;sSet("attempts/"+x.id,x);haveA.add(x.id);na++}
+  for(const x of obj.progress){if(!x||typeof x.id!=="string"||!/^FLK[12]-\d\d-(s1|s2|full)-(learn|exam)$/.test(x.id))continue;const cur=haveP[x.id];
+    if(!cur||(+x.updatedAt||0)>(+cur.updatedAt||0)){sSet("progress/"+x.id,x);haveP[x.id]=x;np++}}
+  return {na,np};
+}
+async function histSaveFile(){
+  const obj=await histCollect();const txt=JSON.stringify(obj,null,1);
+  const d=new Date(),name=`SQE1_results_${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}_${obj.from}.json`;
+  let dl=null;try{if(window.claude&&typeof window.claude.use==="function")dl=await window.claude.use("downloads")}catch(e){dl=null}
+  if(dl){try{await dl.save({filename:name,data:txt});$("histNote").textContent=`Saved ${obj.attempts.length} results and ${obj.progress.length} sessions to ${name}.`}catch(e){$("histNote").textContent=e&&e.code==="declined"?"Not saved.":"Couldn’t save the file here."}return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+  $("histNote").textContent=`Saved ${obj.attempts.length} results and ${obj.progress.length} sessions to ${name} (in your Downloads folder).`;
+}
+$("histSave").onclick=()=>{histSaveFile().catch(()=>{$("histNote").textContent="Couldn’t save the file."})};
+$("histLoad").onclick=()=>$("histFile").click();
+$("histFile").onchange=async ev=>{const f=ev.target.files&&ev.target.files[0];ev.target.value="";if(!f)return;
+  try{const r=await histMerge(JSON.parse(await f.text()));await refreshHome();$("histNote").textContent=`Loaded ${r.na} new results and ${r.np} newer sessions. Nothing already here was removed.`}
+  catch(e){$("histNote").textContent="That file isn’t an SQE1 results file."}};
+
+/* ---------- Offline (service worker) ---------- */
+async function offlineStatus(){
+  if(!("serviceWorker" in navigator)||!("caches" in window)){setSave("local","Saved on this phone · this browser can’t keep papers offline");return}
+  try{await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready}catch(e){setSave("local","Saved on this phone · offline mode not set up yet");return}
+  for(let i=0;i<60;i++){let n=0;try{const c=await caches.open(SW_CACHE);for(const P of ["FLK1","FLK2"])for(const [k] of MOCKS[P])if(await c.match("data/"+k+".json"))n++}catch(e){}
+    if(n===20){setSave("ok","Saved on this phone · all 20 papers work offline");return}
+    setSave("local",`Saving papers for offline use: ${n} of 20`);await sleep(1500)}
+}
+const SYNC_REPO="Pranith2603/sqe1-results";
+
+/* ---------- Auto-sync of results through a private GitHub file ---------- */
+const SYNC={repo:SYNC_REPO,path:"results.json",busy:false,again:false,timer:null};
+const syncCfg=()=>{try{return JSON.parse(localStorage.getItem("sqe1:synccfg")||"null")}catch(e){return null}};
+const syncApi=()=>{try{return localStorage.getItem("sqe1:syncapi")||"https://api.github.com"}catch(e){return "https://api.github.com"}};
+const b64e=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(o)};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0)));
+function syncNote(t){const n=$("syncNote");if(n)n.textContent=t}
+function drawSync(){const c=syncCfg(),on=!!(c&&c.token);$("syncSetup").style.display=on?"none":"flex";$("syncOff").style.display=on?"flex":"none";$("syncBar").style.display=SYNC.repo?"flex":"none";
+  if(!(c&&c.token))syncNote("Sync is off. Set it up once on each device to keep phone and laptop results in step.")}
+async function ghReq(method,body){const c=syncCfg();
+  const r=await fetch(`${syncApi()}/repos/${SYNC.repo}/contents/${SYNC.path}`+(method==="GET"?`?t=${Date.now()}`:""),{method,cache:"no-store",headers:{"Authorization":"Bearer "+c.token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+  return r}
+async function syncNow(){
+  const c=syncCfg();if(!c||!c.token||!SYNC.repo)return;
+  if(SYNC.busy){SYNC.again=true;return}SYNC.busy=true;
+  try{for(let attempt=0;attempt<3;attempt++){
+    if(typeof navigator!=="undefined"&&navigator.onLine===false){syncNote("Offline: results will sync when you're back online.");return}
+    let r=await ghReq("GET");let sha=null,remote=null;
+    if(r.status===401||r.status===403){syncNote("Sync key not accepted. Set it up again.");return}
+    if(r.ok){const j=await r.json();sha=j.sha;try{remote=JSON.parse(b64d(j.content||""))}catch(e){remote=null}}
+    else if(r.status!==404){syncNote(`Couldn't reach the sync store (${r.status}). Will retry.`);return}
+    let got={na:0,np:0};if(remote&&remote.app==="sqe1-mock-practice")got=await histMerge(remote);
+    const local=await histCollect();
+    const sig=o=>JSON.stringify([o.attempts.map(x=>x.id).sort(),o.progress.map(x=>x.id+":"+(x.updatedAt||0)).sort()]);
+    if(remote&&remote.app==="sqe1-mock-practice"&&sig(remote)===sig(local)){if(got.na||got.np)await refreshHome();syncNote(`In step with your other devices · checked ${new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}`);return}
+    local.from="sync";
+    const body={message:"SQE1 results "+new Date().toISOString(),content:b64e(JSON.stringify(local))};if(sha)body.sha=sha;
+    r=await ghReq("PUT",body);
+    if(r.status===409||r.status===422){continue}
+    if(!r.ok){syncNote(r.status===401||r.status===403?"Sync key can't write to the store. Set it up again.":`Sync failed (${r.status}). Will retry.`);return}
+    if(got.na||got.np)await refreshHome();
+    syncNote(`Synced ${new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}`+(got.na?` · ${got.na} new result${got.na>1?"s":""} from your other device`:""));return}
+    syncNote("Sync was busy. Will retry.")}
+  catch(e){syncNote("Offline: results will sync when you're back online.")}
+  finally{SYNC.busy=false;if(SYNC.again){SYNC.again=false;setTimeout(syncNow,1500)}}
+}
+function syncSoon(ms){clearTimeout(SYNC.timer);SYNC.timer=setTimeout(syncNow,ms)}
+const _sSet=sSet;sSet=function(path,obj){_sSet(path,obj);if(syncCfg()&&String(path).startsWith("attempts/"))syncSoon(1500);else if(syncCfg())syncSoon(20000)};
+$("syncGo").onclick=async()=>{const t=$("syncKey").value.trim();if(!t){syncNote("Paste the key first.");return}
+  try{localStorage.setItem("sqe1:synccfg",JSON.stringify({token:t,at:Date.now()}))}catch(e){}$("syncKey").value="";drawSync();syncNote("Checking…");await syncNow()};
+$("syncStop").onclick=()=>{try{localStorage.removeItem("sqe1:synccfg")}catch(e){}drawSync()};
+$("syncBtn").onclick=()=>syncNow();
+window.addEventListener("online",()=>syncSoon(500));
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncSoon(500)});
+setInterval(()=>{if(document.visibilityState==="visible")syncNow()},120000);
+
+/* ---------- Boot ---------- */
+async function boot(hot){
+  setSave("local","Connecting…");renderHome();
+  let ok=false;
+  DB=null;
+  try{const sd=JSON.parse(document.getElementById("sqe-seed").textContent);if(!LS.get("meta/seed-"+sd.seedId)){await histMerge(sd);LS.set("meta/seed-"+sd.seedId,{at:Date.now()})}}catch(e){}
+  setSave("local");offlineStatus();
+  await refreshHome();
+  drawSync();syncNow();
+  if(hot&&hot.key){const saved=await sGet(`progress/${hot.key}-${hot.sess}-${hot.mode}`);if(saved&&saved.status==="active")startQuiz(hot.key,hot.sess,hot.mode,saved)}
+}
+try{window.claude?.hot?.snapshot?.(()=>Q?{key:Q.key,sess:Q.sess,mode:Q.mode}:{})}catch(e){}
+const startApp=d=>boot(d||{});
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>startApp({}));else startApp({});
+</script>
+
+<script type="application/json" id="sqe-seed">{"app":"sqe1-mock-practice","format":1,"seedId":"none","attempts":[],"progress":[]}</script>
+</body>
+</html>
