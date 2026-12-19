@@ -126,6 +126,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .opt.wrong .mark{color:var(--bad)}
 .opt.dim{opacity:.62}
 .opt:disabled{cursor:default}
+.submitrow{display:flex;justify-content:flex-end;margin-top:12px}
+.submitrow .btn:disabled{opacity:.55;cursor:default}
 .fb{margin-top:18px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
 .fb-head{padding:10px 14px;font-weight:700}
 .fb-head.good{background:var(--good-soft);color:var(--good)}
@@ -252,7 +254,7 @@ details p{font-size:14px;margin-top:8px}
         <button id="prevBtn" class="btn" type="button">← Previous</button>
         <button id="nextBtn" class="btn primary" type="button">Next →</button>
       </div>
-      <div class="kbd">Keys: A–E to answer · → or Enter next · ← previous<span id="kbdFlag"> · F flag</span></div>
+      <div class="kbd">Keys: A–E to choose<span id="kbdSubmit"> · S or Enter to submit</span> · → or Enter next · ← previous<span id="kbdFlag"> · F flag</span></div>
     </div>
   </div>
 </div>
@@ -277,12 +279,12 @@ details p{font-size:14px;margin-top:8px}
 <div id="overlay" class="overlay" hidden></div>
 
 <script>
-const OFFLINE=true;const SW_CACHE="sqe1-a6264bda92";
+const OFFLINE=true;const SW_CACHE="sqe1-96742d41f8";
 const PLAN={"FLK1-01":"sat","FLK1-02":"sat","FLK1-03":"sat","FLK2-01":"sat","FLK2-02":"15 to 17 Dec, learning","FLK2-03":"18 to 20 Dec, learning","FLK2-04":"20 to 23 Dec, learning","FLK1-04":"26 and 27 Dec, learning","FLK1-05":"28 to 31 Dec, learning","FLK1-06":"2 and 3 Jan, exam mode","FLK2-05":"14 and 15 Jan, exam mode","FLK2-06":"16 and 17 Jan, learning"};
 const MOCKS={"FLK1":[["FLK1-01","v1.2"],["FLK1-02","v1.1"],["FLK1-03","v1"],["FLK1-04","v3"],["FLK1-05","v3"],["FLK1-06","v3"],["FLK1-07","v1"],["FLK1-08","v1"],["FLK1-09","v1"],["FLK1-10","v1"]],"FLK2":[["FLK2-01","v1"],["FLK2-02","v3"],["FLK2-03","v3"],["FLK2-04","v3"],["FLK2-05","v3"],["FLK2-06","v3"],["FLK2-07","v1"],["FLK2-08","v1"],["FLK2-09","v1"],["FLK2-10","v1"]]};
 const PAPER={FLK1:{s1:"Business Law & Practice · Dispute Resolution · Legal Services",s2:"Contract · Tort · Legal System & Constitutional"},FLK2:{s1:"Wills & Estates · Trusts · Land Law",s2:"Property Practice · Criminal Liability · Criminal Practice"}};
 const SESS={s1:{label:"Session 1",range:[1,85],mins:153,desc:"Questions 1–85"},s2:{label:"Session 2",range:[86,170],mins:153,desc:"Questions 86–170"},full:{label:"Full paper",range:[1,170],mins:306,desc:"All 170 questions"}};
-const MODES={learn:{label:"Learning mode",desc:"Answer, then see why and the learning point. Next question."},exam:{label:"Exam mode",desc:"2h 33m per 85 questions, flag for review, marked at the end."}};
+const MODES={learn:{label:"Learning mode",desc:"Choose an answer and press Submit (you can change it until then), then see why and the learning point."},exam:{label:"Exam mode",desc:"2h 33m per 85 questions, flag for review, marked at the end."}};
 const L5="ABCDE", TARGET=65;
 let EXTRA=true;try{const v=localStorage.getItem("sqe1:extra");if(v!==null)EXTRA=v==="1"}catch(e){}
 const mult=()=>EXTRA?1.25:1;
@@ -421,7 +423,7 @@ async function startQuiz(key,sess,mode,saved){
   if(saved){Object.assign(Q,{answers:saved.answers||{},flags:saved.flags||[],remaining:saved.remaining??Q.remaining,elapsed:saved.elapsed||0,startedAt:saved.startedAt||Date.now()});
     const firstOpen=qs.findIndex(q=>!Q.answers[q.n]);Q.idx=Math.max(0,Math.min(qs.length-1,saved.cur!=null?saved.cur:(firstOpen<0?0:firstOpen)))}
   $("crumbPaper").textContent=mockLabel(key);$("crumbSess").textContent=`· ${SESS[sess].label} · ${mode==="exam"?"Exam mode":"Learning mode"}`;
-  $("flagBtn").hidden=mode!=="exam";$("kbdFlag").hidden=mode!=="exam";$("scorePill").hidden=mode!=="learn";
+  $("flagBtn").hidden=mode!=="exam";$("kbdFlag").hidden=mode!=="exam";$("kbdSubmit").hidden=mode!=="learn";$("scorePill").hidden=mode!=="learn";
   $("endBtn").textContent=mode==="exam"?"End session":"Finish";
   show("quiz");renderQ();saveProgress();startClock();
 }
@@ -446,11 +448,13 @@ function renderQ(){
   q.o.forEach((txt,i)=>{const L=L5[i];const b=el("button","opt");b.type="button";b.dataset.l=L;
     b.append(el("span","L",L),el("span",null,txt),el("span","mark",""));
     if(locked){b.disabled=true;if(L===q.c){b.classList.add("right");b.lastChild.textContent="✓"}else if(L===ans){b.classList.add("wrong");b.lastChild.textContent="✗"}else b.classList.add("dim")}
-    else if(ans===L){b.classList.add("sel");b.setAttribute("aria-pressed","true")}
+    else if(ans===L||(learn&&Q.pend&&Q.pend.n===q.n&&Q.pend.L===L)){b.classList.add("sel");b.setAttribute("aria-pressed","true")}
     b.setAttribute("aria-label",`Option ${L}: ${txt}`);
     b.onclick=()=>choose(L);box.append(b)});
   const fb=$("fb");fb.textContent="";
   if(locked)fb.append(feedback(q,ans));
+  else if(learn){const pl=Q.pend&&Q.pend.n===q.n?Q.pend.L:null;const row=el("div","submitrow");
+    const sb=el("button","btn primary",pl?`Submit answer ${pl}`:"Choose an answer, then Submit");sb.type="button";sb.id="submitBtn";sb.disabled=!pl;sb.onclick=submitAns;row.append(sb);fb.append(row)}
   $("prevBtn").disabled=Q.idx===0;
   $("nextBtn").textContent=Q.idx===n-1?(learn?"See results →":"Review & end →"):"Next →";
   const fl=$("flagBtn");const isF=Q.flags.includes(q.n);fl.classList.toggle("flagged",isF);fl.textContent=isF?"Flagged":"Flag";fl.setAttribute("aria-pressed",String(isF));
@@ -467,9 +471,10 @@ function feedback(q,ans){
   const det=el("details");det.append(el("summary",null,"Full explanation (each option)"),el("p",null,q.e));
   body.append(p1,p2);if(px)body.append(px);body.append(p3,det);w.append(body);return w;
 }
-function choose(L){const q=cur();if(Q.mode==="learn"&&Q.answers[q.n])return;Q.answers[q.n]=L;saveProgress();renderQ();
+function choose(L){const q=cur();if(Q.mode==="learn"){if(Q.answers[q.n])return;Q.pend={n:q.n,L};renderQ();const sb=$("submitBtn");if(sb)sb.scrollIntoView({behavior:"auto",block:"nearest"});return}Q.answers[q.n]=L;saveProgress();renderQ()}
+function submitAns(){const q=cur();if(Q.mode!=="learn"||Q.answers[q.n]||!Q.pend||Q.pend.n!==q.n)return;Q.answers[q.n]=Q.pend.L;Q.pend=null;saveProgress();renderQ();
   if(Q.mode==="learn")$("fb").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"nearest"})}
-function go(d){const n=Q.qs.length;if(Q.idx+d>=n){endSession(false);return}Q.idx=Math.max(0,Math.min(n-1,Q.idx+d));saveProgress();renderQ();window.scrollTo(0,0)}
+function go(d){Q.pend=null;const n=Q.qs.length;if(Q.idx+d>=n){endSession(false);return}Q.idx=Math.max(0,Math.min(n-1,Q.idx+d));saveProgress();renderQ();window.scrollTo(0,0)}
 $("prevBtn").onclick=()=>go(-1);$("nextBtn").onclick=()=>go(1);
 $("flagBtn").onclick=()=>{const n=cur().n;const i=Q.flags.indexOf(n);if(i<0)Q.flags.push(n);else Q.flags.splice(i,1);saveProgress();renderQ()};
 $("navBtn").onclick=openNav;$("endBtn").onclick=()=>endSession(false);
@@ -486,7 +491,7 @@ function openNav(){
   Q.qs.forEach((q,i)=>{const a=Q.answers[q.n];const b=el("button",null,String(i+1));b.type="button";
     if(a)b.classList.add(Q.mode==="learn"?(a===q.c?"ok":"no"):"ans");if(Q.flags.includes(q.n))b.classList.add("fl");if(i===Q.idx)b.classList.add("cur");
     b.setAttribute("aria-label",`Question ${i+1}${a?", answered":", not answered"}${Q.flags.includes(q.n)?", flagged":""}`);
-    b.onclick=()=>{Q.idx=i;closeOverlay();saveProgress();renderQ();window.scrollTo(0,0)};g.append(b)});
+    b.onclick=()=>{Q.idx=i;Q.pend=null;closeOverlay();saveProgress();renderQ();window.scrollTo(0,0)};g.append(b)});
   d.append(g);
   const un=Q.qs.filter(q=>!Q.answers[q.n]).length;d.append(el("p","note",`${Q.qs.length-un} answered · ${un} not answered`+(Q.mode==="exam"?` · ${Q.flags.length} flagged`:"")));
   const act=el("div","actions");const c=el("button","btn ghost","Back to question");c.type="button";c.onclick=closeOverlay;
@@ -555,6 +560,8 @@ document.addEventListener("keydown",e=>{
   if($("quiz").hidden||!$("overlay").hidden||!Q||e.metaKey||e.ctrlKey||e.altKey)return;
   const k=e.key.toUpperCase();
   if(k.length===1&&(L5.includes(k)||"12345".includes(k))){const L=L5.includes(k)?k:L5["12345".indexOf(k)];e.preventDefault();choose(L);return}
+  const pendNow=Q.mode==="learn"&&Q.pend&&Q.pend.n===cur().n&&!Q.answers[cur().n];
+  if(pendNow&&(k==="S"||(e.key==="Enter"&&document.activeElement.tagName!=="BUTTON"))){e.preventDefault();submitAns();return}
   if(e.key==="ArrowRight"||(e.key==="Enter"&&document.activeElement.tagName!=="BUTTON")){e.preventDefault();go(1)}
   else if(e.key==="ArrowLeft"){e.preventDefault();go(-1)}
   else if(k==="F"&&Q.mode==="exam"){$("flagBtn").click()}
