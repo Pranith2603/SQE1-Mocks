@@ -279,7 +279,7 @@ details p{font-size:14px;margin-top:8px}
 <div id="overlay" class="overlay" hidden></div>
 
 <script>
-const OFFLINE=true;const SW_CACHE="sqe1-a5b51414ed";
+const OFFLINE=true;const SW_CACHE="sqe1-a98c2fe92d";
 const PLAN={"FLK1-01":"sat","FLK1-02":"sat","FLK1-03":"sat","FLK2-01":"sat","FLK2-02":"15 to 19 Dec, learning","FLK2-03":"19 to 21 Dec, learning","FLK2-04":"22 to 24 Dec, learning","FLK1-04":"26 and 27 Dec, learning","FLK1-05":"28 to 31 Dec, learning","FLK1-06":"2 and 3 Jan, exam mode","FLK2-05":"14 and 15 Jan, exam mode","FLK2-06":"16 and 17 Jan, learning"};
 const MOCKS={"FLK1":[["FLK1-01","v1.2"],["FLK1-02","v1.1"],["FLK1-03","v1"],["FLK1-04","v3"],["FLK1-05","v3"],["FLK1-06","v3"],["FLK1-07","v1"],["FLK1-08","v1"],["FLK1-09","v1"],["FLK1-10","v1"]],"FLK2":[["FLK2-01","v1"],["FLK2-02","v3"],["FLK2-03","v3"],["FLK2-04","v3"],["FLK2-05","v3"],["FLK2-06","v3"],["FLK2-07","v1"],["FLK2-08","v1"],["FLK2-09","v1"],["FLK2-10","v1"]]};
 const PAPER={FLK1:{s1:"Business Law & Practice · Dispute Resolution · Legal Services",s2:"Contract · Tort · Legal System & Constitutional"},FLK2:{s1:"Wills & Estates · Trusts · Land Law",s2:"Property Practice · Criminal Liability · Criminal Practice"}};
@@ -478,7 +478,7 @@ function go(d){Q.pend=null;const n=Q.qs.length;if(Q.idx+d>=n){endSession(false);
 $("prevBtn").onclick=()=>go(-1);$("nextBtn").onclick=()=>go(1);
 $("flagBtn").onclick=()=>{const n=cur().n;const i=Q.flags.indexOf(n);if(i<0)Q.flags.push(n);else Q.flags.splice(i,1);saveProgress();renderQ()};
 $("navBtn").onclick=openNav;$("endBtn").onclick=()=>endSession(false);
-$("exitBtn").onclick=()=>{saveProgress();clearInterval(tick);Q=null;show("home");refreshHome()};
+$("exitBtn").onclick=()=>{saveProgress();clearInterval(tick);Q=null;show("home");refreshHome();if(typeof UPD!=="undefined"&&UPD)setTimeout(()=>location.reload(),1200)};
 
 function openNav(){
   const ov=$("overlay");ov.hidden=false;ov.textContent="";const d=el("div","dialog");d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");
@@ -552,7 +552,7 @@ function drawReview(){
       b.append(os,feedback(q,a||"none"));if(!a)b.lastChild.firstChild.textContent=`Not answered. The answer is ${q.c}.`;d.append(b)});
     list.append(d)}
 }
-$("resHome").onclick=()=>{show("home");refreshHome()};
+$("resHome").onclick=()=>{show("home");refreshHome();if(typeof UPD!=="undefined"&&UPD)setTimeout(()=>location.reload(),1200)};
 
 /* ---------- Keyboard ---------- */
 document.addEventListener("keydown",e=>{
@@ -596,6 +596,8 @@ $("histFile").onchange=async ev=>{const f=ev.target.files&&ev.target.files[0];ev
   catch(e){$("histNote").textContent="That file isn’t an SQE1 results file."}};
 
 /* ---------- Offline (service worker) ---------- */
+const HAD_SW=!!("serviceWorker" in navigator&&navigator.serviceWorker.controller);let UPD=false;
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!HAD_SW)return;if($("quiz").hidden)location.reload();else UPD=true});
 async function offlineStatus(){
   if(!("serviceWorker" in navigator)||!("caches" in window)){setSave("local","Saved on this phone · this browser can’t keep papers offline");return}
   try{await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready}catch(e){setSave("local","Saved on this phone · offline mode not set up yet");return}
