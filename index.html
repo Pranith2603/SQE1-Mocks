@@ -344,7 +344,7 @@ async function refreshHome(){
   renderHome();
 }
 function cellFor(key,sess){
-  const live=["learn","exam"].map(m=>PROG[`${key}-${sess}-${m}`]).filter(x=>x&&x.status==="active"&&Object.keys(x.answers||{}).length);
+  const live=PLAN[key]==="sat"?[]:["learn","exam"].map(m=>PROG[`${key}-${sess}-${m}`]).filter(x=>x&&x.status==="active"&&Object.keys(x.answers||{}).length);
   const total=sess==="full"?170:85;
   const d=el("div","cell");d.append(el("span","lab",SESS[sess].label));
   if(live.length){const x=live.sort((a,b)=>b.updatedAt-a.updatedAt)[0];const n=Object.keys(x.answers).length;
