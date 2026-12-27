@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="claude:search" content="A practice app for the SQE1 solicitors' exam with twenty mock papers of 170 single-best-answer questions. Pick a paper, a session and learning or exam mode, answer against a timer, then review your score by subject with an explanation for every question. A quiz or exam simulator with a plain list of papers and one question per screen.">
+<meta name="claude:search" content="A practice app for the SQE1 solicitors' exam with mock papers of 170 single-best-answer questions. Pick a paper, a session and learning or exam mode, answer against a timer, then review your score by subject with an explanation for every question. A quiz or exam simulator with a plain list of papers and one question per screen.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: exam console. A sticky question bar, one reading column (~72ch) for stem, options and feedback, the navigator as an overlay. */
@@ -207,8 +207,8 @@ details p{font-size:14px;margin-top:8px}
       <div>
         <div class="eyebrow">Solicitors Qualifying Examination · Part 1</div>
         <h1>SQE1 Mock Practice <span style="font-size:.5em;font-weight:500;color:var(--muted)">phone copy</span></h1>
-        <p>20 mock papers, 3,400 single best answer questions. Learning mode shows the answer, why it is right and the learning point after each question. Exam mode runs to time, like the Pearson VUE screen, and marks the paper at the end.</p>
-        <p class="muted" style="margin-top:6px">Papers marked v2 are rebuilt to the form of the SRA’s past exam questions (December 2026): plain answer options with nothing in their length or punctuation that points to the answer, and longer scenarios. Papers marked v3 go further: every answer option is one that would be right on slightly different facts, so the answer has to come from the scenario. FLK1 Mock 01 and FLK1 Mock 02 Session 1 keep the earlier long-form options. The study plan is Mocks 01 to 06 of each paper, six FLK1 and six FLK2, with the planned dates shown beside each. Mocks 07 to 10 are spares in the older form.</p>
+        <p>Mock papers of 170 single best answer questions. Learning mode shows the answer, why it is right and the learning point after each question. Exam mode runs to time, like the Pearson VUE screen, and marks the paper at the end.</p>
+        <p class="muted" style="margin-top:6px">The new editions of Mocks 04 to 06 are written afresh from the full study guide and checked against the law at 11 September 2026. They are the study plan from 28 December, with the planned dates beside each. The earlier versions stay below with your saved answers. Mocks 07 to 10 are spares in the older form.</p>
       </div>
       <span id="saveChip" class="chip"><span class="dot"></span><span id="saveText">Connecting…</span></span>
     </div>
@@ -279,9 +279,9 @@ details p{font-size:14px;margin-top:8px}
 <div id="overlay" class="overlay" hidden></div>
 
 <script>
-const OFFLINE=true;const SW_CACHE="sqe1-1c84431b9d";
-const PLAN={"FLK1-01":"sat","FLK1-02":"sat","FLK1-03":"sat","FLK2-01":"sat","FLK2-02":"sat","FLK2-03":"sat","FLK2-04":"26 and 27 Dec, learning","FLK1-04":"28 to 31 Dec, learning","FLK1-05":"2 and 3 Jan, exam mode","FLK1-06":"4 to 7 Jan, learning","FLK2-05":"14 and 15 Jan, exam mode","FLK2-06":"16 and 17 Jan, learning"};
-const MOCKS={"FLK1":[["FLK1-01","v1.2"],["FLK1-02","v1.1"],["FLK1-03","v1"],["FLK1-04","v3"],["FLK1-05","v3"],["FLK1-06","v3"],["FLK1-07","v1"],["FLK1-08","v1"],["FLK1-09","v1"],["FLK1-10","v1"]],"FLK2":[["FLK2-01","v1"],["FLK2-02","v3"],["FLK2-03","v3"],["FLK2-04","v3"],["FLK2-05","v3"],["FLK2-06","v3"],["FLK2-07","v1"],["FLK2-08","v1"],["FLK2-09","v1"],["FLK2-10","v1"]]};
+const OFFLINE=true;const SW_CACHE="sqe1-5cbf1ef592";
+const PLAN={"FLK1-01":"sat","FLK1-02":"sat","FLK1-03":"sat","FLK2-01":"sat","FLK2-02":"sat","FLK2-03":"sat","FLK1-04":"new edition coming","FLK1-05":"new edition coming","FLK1-06":"new edition coming","FLK2-14":"28 and 29 Dec, learning","FLK2-04":"earlier version","FLK2-05":"new edition coming","FLK2-06":"new edition coming"};
+const MOCKS={"FLK1":[["FLK1-01","v1.2"],["FLK1-02","v1.1"],["FLK1-03","v1"],["FLK1-04","v3"],["FLK1-05","v3"],["FLK1-06","v3"],["FLK1-07","v1"],["FLK1-08","v1"],["FLK1-09","v1"],["FLK1-10","v1"]],"FLK2":[["FLK2-01","v1"],["FLK2-02","v3"],["FLK2-03","v3"],["FLK2-14","new"],["FLK2-04","v3"],["FLK2-05","v3"],["FLK2-06","v3"],["FLK2-07","v1"],["FLK2-08","v1"],["FLK2-09","v1"],["FLK2-10","v1"]]};
 const PAPER={FLK1:{s1:"Business Law & Practice · Dispute Resolution · Legal Services",s2:"Contract · Tort · Legal System & Constitutional"},FLK2:{s1:"Wills & Estates · Trusts · Land Law",s2:"Property Practice · Criminal Liability · Criminal Practice"}};
 const SESS={s1:{label:"Session 1",range:[1,85],mins:153,desc:"Questions 1–85"},s2:{label:"Session 2",range:[86,170],mins:153,desc:"Questions 86–170"},full:{label:"Full paper",range:[1,170],mins:306,desc:"All 170 questions"}};
 const MODES={learn:{label:"Learning mode",desc:"Choose an answer and press Submit (you can change it until then), then see why and the learning point."},exam:{label:"Exam mode",desc:"2h 33m per 85 questions, flag for review, marked at the end."}};
@@ -292,7 +292,11 @@ const paceTarget=()=>153*60*mult()/85;
 const $=id=>document.getElementById(id);
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const mockLabel=k=>`${k.slice(0,4)} · Mock ${k.slice(5)}`;
+const isNew=k=>+k.slice(5)>10;
+const mockNum=k=>isNew(k)?String(+k.slice(5)-10).padStart(2,"0"):k.slice(5);
+const mockLabel=k=>`${k.slice(0,4)} · Mock ${mockNum(k)}${isNew(k)?" (new)":""}`;
+const READY={"FLK2-14":{"sess":["s1"],"wait":"Ready 28 Dec, evening"}};
+const isReady=(k,s)=>!READY[k]||READY[k].sess.includes(s);
 const fmt=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}`:`${m}:${String(x).padStart(2,"0")}`};
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 
@@ -347,6 +351,7 @@ function cellFor(key,sess){
   const live=PLAN[key]==="sat"?[]:["learn","exam"].map(m=>PROG[`${key}-${sess}-${m}`]).filter(x=>x&&x.status==="active"&&Object.keys(x.answers||{}).length);
   const total=sess==="full"?170:85;
   const d=el("div","cell");d.append(el("span","lab",SESS[sess].label));
+  if(!isReady(key,sess)){d.append(el("span",null,READY[key].wait));return d}
   if(live.length){const x=live.sort((a,b)=>b.updatedAt-a.updatedAt)[0];const n=Object.keys(x.answers).length;
     const t=el("span");t.append(el("b",null,`${n}/${total}`)," in progress");d.append(t);const b=el("div","bar");const i=el("i");i.style.width=pct(n,total)+"%";b.append(i);d.append(b);return d}
   const last=ATT.find(x=>x.key===key&&x.sess===sess);
@@ -358,10 +363,12 @@ function renderHome(){
   for(const P of ["FLK1","FLK2"]){
     const card=el("section","paper");const h=el("div","paper-head");h.append(el("h2",null,P==="FLK1"?"FLK1 papers":"FLK2 papers"));
     const sub=el("div","sub");sub.append(el("span",null,"Session 1: "+PAPER[P].s1),el("span",null,"Session 2: "+PAPER[P].s2));h.append(sub);card.append(h);
+    const firstNew=(MOCKS[P].find(([k])=>isNew(k))||[])[0];
     for(const [key,ver] of MOCKS[P]){
-      if(key.slice(5)==="07"){const sp=el("p","muted","Spare papers, not in the study plan and not rebuilt:");sp.style.padding="14px 18px 0";sp.style.margin="0";card.append(sp)}
+      const head=key===firstNew?"New editions, written from the full study guide. This is the study plan:":key.slice(5)==="04"&&firstNew?"Earlier versions of Mocks 04 to 06. Your saved answers stay here:":key.slice(5)==="07"?"Spare papers, not in the study plan:":"";
+      if(head){const sp=el("p","muted",head);sp.style.padding="14px 18px 0";sp.style.margin="0";card.append(sp)}
       const row=el("button","mock-row");row.type="button";row.setAttribute("aria-label",`Open ${mockLabel(key)}`);
-      const nm=el("div","mock-name",`Mock ${key.slice(5)}`);nm.append(el("small",null,ver+(PLAN[key]?" · "+PLAN[key]:"")));
+      const nm=el("div","mock-name",`Mock ${mockNum(key)}`);nm.append(el("small",null,ver+(PLAN[key]?" · "+PLAN[key]:"")));
       row.append(nm,cellFor(key,"s1"),cellFor(key,"s2"));row.onclick=()=>openSetup(key);card.append(row);
     }
     wrap.append(card);
@@ -377,7 +384,7 @@ function renderHome(){
 
 /* ---------- Setup dialog ---------- */
 let SETUP={key:null,sess:"s1",mode:"learn"},setupTok=0;
-function openSetup(key){SETUP.key=key;drawSetup()}
+function openSetup(key){SETUP.key=key;if(!isReady(key,SETUP.sess))SETUP.sess="s1";drawSetup()}
 async function drawSetup(){
   const ov=$("overlay");ov.hidden=false;ov.textContent="";
   const d=el("div","dialog");d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-labelledby","setupH");
@@ -386,7 +393,8 @@ async function drawSetup(){
   const s1=el("div","seg");
   for(const s of ["s1","s2","full"]){const b=el("button");b.type="button";b.setAttribute("aria-pressed",String(SETUP.sess===s));
     const l=el("span");l.append(el("b",null,SESS[s].label),el("small",null,s==="full"?"All 170 questions, both sessions":PAPER[SETUP.key.slice(0,4)][s]));
-    b.append(l,el("small",null,SESS[s].desc));b.onclick=()=>{SETUP.sess=s;drawSetup()};s1.append(b)}
+    const ok=isReady(SETUP.key,s);if(!ok){b.disabled=true;b.style.opacity=".55";b.style.cursor="default"}
+    b.append(l,el("small",null,ok?SESS[s].desc:READY[SETUP.key].wait));b.onclick=()=>{SETUP.sess=s;drawSetup()};s1.append(b)}
   d.append(s1);
   const s2=el("div","seg");
   for(const m of ["learn","exam"]){const b=el("button");b.type="button";b.setAttribute("aria-pressed",String(SETUP.mode===m));
@@ -601,9 +609,10 @@ if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("contro
 async function offlineStatus(){
   if(!("serviceWorker" in navigator)||!("caches" in window)){setSave("local","Saved on this phone · this browser can’t keep papers offline");return}
   try{await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready}catch(e){setSave("local","Saved on this phone · offline mode not set up yet");return}
+  const total=MOCKS.FLK1.length+MOCKS.FLK2.length;
   for(let i=0;i<60;i++){let n=0;try{const c=await caches.open(SW_CACHE);for(const P of ["FLK1","FLK2"])for(const [k] of MOCKS[P])if(await c.match("data/"+k+".json"))n++}catch(e){}
-    if(n===20){setSave("ok","Saved on this phone · all 20 papers work offline");return}
-    setSave("local",`Saving papers for offline use: ${n} of 20`);await sleep(1500)}
+    if(n===total){setSave("ok",`Saved on this phone · all ${total} papers work offline`);return}
+    setSave("local",`Saving papers for offline use: ${n} of ${total}`);await sleep(1500)}
 }
 const SYNC_REPO="Pranith2603/sqe1-results";
 
