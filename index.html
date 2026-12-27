@@ -64,7 +64,7 @@ h1,h2,h3{line-height:1.2;text-wrap:balance;margin:0}
 .paper-head{padding:16px 18px;border-bottom:1px solid var(--line)}
 .paper-head h2{font-size:20px}
 .paper-head .sub{font-size:13px;color:var(--muted);margin-top:6px;display:grid;gap:2px}
-.mock-row{display:grid;grid-template-columns:96px 1fr 1fr;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 18px}
+.mock-row{display:grid;grid-template-columns:124px 1fr 1fr;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 18px}
 .mock-row:last-child{border-bottom:0}
 .mock-row:hover{background:var(--accent-soft)}
 .mock-name{font-weight:600}
@@ -74,6 +74,32 @@ h1,h2,h3{line-height:1.2;text-wrap:balance;margin:0}
 .cell .lab{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
 .bar{height:5px;border-radius:3px;background:var(--sunk);margin-top:4px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent)}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.05em;line-height:1;padding:4px 6px;border-radius:4px;vertical-align:2px;white-space:nowrap}
+.tag.new{background:var(--accent);color:var(--accent-ink)}
+.tag.nxt{background:var(--ink);color:var(--surface)}
+.tag.old,.tag.sat{border:1px solid var(--line);color:var(--muted);padding:3px 5px}
+.mock-row.old .mock-name,.mock-row.old .cell,.mock-row.old .cell b{color:var(--muted);font-weight:400}
+.mock-row.old .bar i{background:var(--muted)}
+.papers-h{font-size:20px;margin:28px 0 12px}
+.list-h{padding:14px 18px 6px;margin:0;font-size:14px;color:var(--muted)}
+.list-h b{color:var(--ink)}
+.plan{background:var(--surface);border:2px solid var(--accent);border-radius:12px;overflow:hidden}
+.plan-head{padding:16px 18px;background:var(--accent-soft)}
+.plan-head h2{font-size:22px}
+.plan-head p{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.plan-row,.plan-exam{display:grid;grid-template-columns:104px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 18px}
+.plan-row:not(:disabled):hover{background:var(--accent-soft)}
+.plan-row:disabled{cursor:default;color:var(--ink)}
+.plan-date{font-weight:600;font-variant-numeric:tabular-nums}
+.plan-date small,.plan-mid small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+.plan-name{font-weight:600}
+.plan-act{border:1px solid var(--accent);border-radius:var(--r);padding:6px 14px;font-weight:600;font-size:14px;color:var(--accent);text-align:center}
+.plan-act.wait{border:0;padding:0;color:var(--muted);font-weight:400;font-size:13px;text-align:right;max-width:150px}
+.plan-row.next{background:var(--accent-soft);box-shadow:inset 5px 0 0 var(--accent)}
+.plan-row.next .plan-act:not(.wait){background:var(--accent);color:var(--accent-ink)}
+.plan-row.done .plan-act{border-color:var(--line);color:var(--muted)}
+.plan-exam{background:var(--sunk);grid-template-columns:104px 1fr}
+@media (max-width:640px){.plan-row,.plan-exam{grid-template-columns:62px 1fr auto;gap:10px;padding:10px 12px}.plan-exam{grid-template-columns:62px 1fr}.plan-date{font-size:14px;line-height:1.3}.plan-act{padding:6px 10px;font-size:13px}.plan-act.wait{grid-column:2/-1;text-align:left;max-width:none;margin-top:-8px}.plan-head{padding:14px 12px}.plan-head h2{font-size:19px}}
 .recent{margin-top:28px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
 .recent h2{font-size:17px;margin-bottom:8px}
 .recent table{width:100%;border-collapse:collapse;font-size:14px}
@@ -189,7 +215,7 @@ details p{font-size:14px;margin-top:8px}
   .crumb{flex-basis:calc(100% - 110px);font-size:12px}
   .qbar .btn{min-height:34px;padding:4px 10px;font-size:13px}
   .timer{font-size:13px;padding:4px 8px}
-  .mock-row{grid-template-columns:72px 1fr 1fr;padding:10px 14px}
+  .mock-row{grid-template-columns:78px 1fr 1fr;padding:10px 14px}
   .stem{font-size:16px}
   .opt{grid-template-columns:32px 1fr 18px;gap:10px;padding:10px}
   .big{font-size:42px}
@@ -208,10 +234,12 @@ details p{font-size:14px;margin-top:8px}
         <div class="eyebrow">Solicitors Qualifying Examination · Part 1</div>
         <h1>SQE1 Mock Practice <span style="font-size:.5em;font-weight:500;color:var(--muted)">phone copy</span></h1>
         <p>Mock papers of 170 single best answer questions. Learning mode shows the answer, why it is right and the learning point after each question. Exam mode runs to time, like the Pearson VUE screen, and marks the paper at the end.</p>
-        <p class="muted" style="margin-top:6px">The new editions of Mocks 04 to 06 are written afresh from the full study guide and checked against the law at 11 September 2026. They are the study plan from 28 December, with the planned dates beside each. The earlier versions stay below with your saved answers. Mocks 07 to 10 are spares in the older form.</p>
+        <p class="muted" style="margin-top:6px">Papers marked NEW are written afresh from the full study guide and checked against the law at 11 September 2026. Papers marked OLD are the earlier versions and the spares: do not sit them. Your saved answers to them are kept.</p>
       </div>
       <span id="saveChip" class="chip"><span class="dot"></span><span id="saveText">Connecting…</span></span>
     </div>
+    <section class="plan" id="planBox" aria-labelledby="planH"></section>
+    <h2 id="papersH" class="papers-h">All papers</h2>
     <div class="papers" id="papers"></div>
     <section class="recent" aria-labelledby="recentH">
       <h2 id="recentH">Recent results</h2>
@@ -279,9 +307,9 @@ details p{font-size:14px;margin-top:8px}
 <div id="overlay" class="overlay" hidden></div>
 
 <script>
-const OFFLINE=true;const SW_CACHE="sqe1-5cbf1ef592";
-const PLAN={"FLK1-01":"sat","FLK1-02":"sat","FLK1-03":"sat","FLK2-01":"sat","FLK2-02":"sat","FLK2-03":"sat","FLK1-04":"new edition coming","FLK1-05":"new edition coming","FLK1-06":"new edition coming","FLK2-14":"28 and 29 Dec, learning","FLK2-04":"earlier version","FLK2-05":"new edition coming","FLK2-06":"new edition coming"};
-const MOCKS={"FLK1":[["FLK1-01","v1.2"],["FLK1-02","v1.1"],["FLK1-03","v1"],["FLK1-04","v3"],["FLK1-05","v3"],["FLK1-06","v3"],["FLK1-07","v1"],["FLK1-08","v1"],["FLK1-09","v1"],["FLK1-10","v1"]],"FLK2":[["FLK2-01","v1"],["FLK2-02","v3"],["FLK2-03","v3"],["FLK2-14","new"],["FLK2-04","v3"],["FLK2-05","v3"],["FLK2-06","v3"],["FLK2-07","v1"],["FLK2-08","v1"],["FLK2-09","v1"],["FLK2-10","v1"]]};
+const OFFLINE=true;const SW_CACHE="sqe1-90a99a996c";
+const PLAN={"FLK1-01":"sat","FLK1-02":"sat","FLK1-03":"sat","FLK2-01":"sat","FLK2-02":"sat","FLK2-03":"sat","FLK1-04":"old, do not sit","FLK1-05":"old, do not sit","FLK1-06":"old, do not sit","FLK2-14":"28 and 29 Dec","FLK2-04":"old, do not sit","FLK2-05":"old, do not sit","FLK2-06":"old, do not sit"};
+const MOCKS={"FLK1":[["FLK1-01","v1.2"],["FLK1-02","v1.1"],["FLK1-03","v1"],["FLK1-04","v3"],["FLK1-05","v3"],["FLK1-06","v3"],["FLK1-07","v1"],["FLK1-08","v1"],["FLK1-09","v1"],["FLK1-10","v1"]],"FLK2":[["FLK2-14","new"],["FLK2-01","v1"],["FLK2-02","v3"],["FLK2-03","v3"],["FLK2-04","v3"],["FLK2-05","v3"],["FLK2-06","v3"],["FLK2-07","v1"],["FLK2-08","v1"],["FLK2-09","v1"],["FLK2-10","v1"]]};
 const PAPER={FLK1:{s1:"Business Law & Practice · Dispute Resolution · Legal Services",s2:"Contract · Tort · Legal System & Constitutional"},FLK2:{s1:"Wills & Estates · Trusts · Land Law",s2:"Property Practice · Criminal Liability · Criminal Practice"}};
 const SESS={s1:{label:"Session 1",range:[1,85],mins:153,desc:"Questions 1–85"},s2:{label:"Session 2",range:[86,170],mins:153,desc:"Questions 86–170"},full:{label:"Full paper",range:[1,170],mins:306,desc:"All 170 questions"}};
 const MODES={learn:{label:"Learning mode",desc:"Choose an answer and press Submit (you can change it until then), then see why and the learning point."},exam:{label:"Exam mode",desc:"2h 33m per 85 questions, flag for review, marked at the end."}};
@@ -294,8 +322,10 @@ const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const isNew=k=>+k.slice(5)>10;
 const mockNum=k=>isNew(k)?String(+k.slice(5)-10).padStart(2,"0"):k.slice(5);
-const mockLabel=k=>`${k.slice(0,4)} · Mock ${mockNum(k)}${isNew(k)?" (new)":""}`;
-const READY={"FLK2-14":{"sess":["s1"],"wait":"Ready 28 Dec, evening"}};
+const isOld=k=>+k.slice(5)>3&&!isNew(k);
+const mockLabel=k=>`${k.slice(0,4)} · Mock ${mockNum(k)}${isNew(k)?" (new)":+k.slice(5)>3&&+k.slice(5)<7?" (old)":""}`;
+const SCHED=[{"d":"2026-12-28","k":"FLK2-14","s":"s1","m":"learn","r":"Ready by the evening of ready"},{"d":"2026-12-29","k":"FLK2-14","s":"s2","m":"learn","r":"Ready by the evening of Mon 28 Dec"},{"d":"2026-12-30","k":"FLK1-14","s":"s1","m":"learn","r":"Ready by the evening of Tue 29 Dec"},{"d":"2027-01-02","k":"FLK1-14","s":"s2","m":"learn","r":"Ready by the evening of Fri 1 Jan"},{"d":"2027-01-04","k":"FLK1-15","s":"s1","m":"learn","r":"Ready by the evening of Sun 3 Jan"},{"d":"2027-01-05","k":"FLK1-15","s":"s2","m":"learn","r":"Ready by the evening of Sun 3 Jan"},{"d":"2027-01-07","k":"FLK1-16","s":"s1","m":"exam","r":"Ready by the evening of Wed 6 Jan"},{"d":"2027-01-08","k":"FLK1-16","s":"s2","m":"exam","r":"Ready by the evening of Wed 6 Jan"},{"d":"2027-01-12","exam":"FLK1 EXAM"},{"d":"2027-01-13","k":"FLK2-15","s":"s1","m":"learn","r":"Ready by the evening of Tue 12 Jan"},{"d":"2027-01-14","k":"FLK2-15","s":"s2","m":"learn","r":"Ready by the evening of Tue 12 Jan"},{"d":"2027-01-16","k":"FLK2-16","s":"s1","m":"exam","r":"Ready by the evening of Fri 15 Jan"},{"d":"2027-01-17","k":"FLK2-16","s":"s2","m":"exam","r":"Ready by the evening of Fri 15 Jan"},{"d":"2027-01-19","exam":"FLK2 EXAM"}];
+const READY={};
 const isReady=(k,s)=>!READY[k]||READY[k].sess.includes(s);
 const fmt=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}`:`${m}:${String(x).padStart(2,"0")}`};
 const pct=(a,b)=>b?Math.round(a/b*100):0;
@@ -356,19 +386,59 @@ function cellFor(key,sess){
     const t=el("span");t.append(el("b",null,`${n}/${total}`)," in progress");d.append(t);const b=el("div","bar");const i=el("i");i.style.width=pct(n,total)+"%";b.append(i);d.append(b);return d}
   const last=ATT.find(x=>x.key===key&&x.sess===sess);
   if(last){const t=el("span");t.append(el("b",null,pct(last.correct,last.total)+"%"),` ${last.mode==="exam"?"exam":"learning"}`);d.append(t);const b=el("div","bar");const i=el("i");i.style.width=pct(last.correct,last.total)+"%";b.append(i);d.append(b);return d}
-  d.append(el("span",null,"Not started"));return d;
+  const due=SCHED.find(x=>x.k===key&&x.s===sess);
+  if(due)d.append(el("b",null,`Sit by ${dayTxt(due.d).slice(4)}`));else d.append(el("span",null,isOld(key)?"Not needed":PLAN[key]==="sat"?"No saved score":"Not started"));return d;
+}
+const dayTxt=s=>{const [y,m,d]=s.split("-").map(Number),t=new Date(y,m-1,d);return `${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][t.getDay()]} ${d} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m-1]}`};
+const dayCol=s=>dayTxt(s).replace(/ (\S+)$/,"\u00a0$1");
+const isToday=s=>{const n=new Date();return s===`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")}`};
+const listOf=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+const tag=(cls,t)=>el("span","tag "+cls,t);
+function planNote(k){
+  if(isNew(k)){const w=SCHED.filter(x=>x.k===k);return "NEW paper, in your study plan. "+(w.length?w.map(x=>`${SESS[x.s].label} by ${dayTxt(x.d)}`).join(", ")+`, in ${MODES[w[0].m].label.toLowerCase()}.`:"")}
+  if(isOld(k))return "OLD paper. Do not sit it: it is not in your study plan."+(+k.slice(5)<7?` The new Mock ${mockNum(k)} replaces it. Your saved answers stay here.`:"");
+  return "Choose a session and a mode.";
+}
+function planState(x){
+  const total=85,act=["learn","exam"].map(m=>PROG[`${x.k}-${x.s}-${m}`]).filter(p=>p&&p.status==="active"&&Object.keys(p.answers||{}).length).sort((a,b)=>b.updatedAt-a.updatedAt)[0];
+  const fin=ATT.find(a=>a.key===x.k&&(a.sess===x.s||a.sess==="full"));
+  const ready=MOCKS[x.k.slice(0,4)].some(([k])=>k===x.k)&&isReady(x.k,x.s);
+  return {act,fin,ready,n:act?Object.keys(act.answers).length:0,total};
+}
+function drawPlan(){
+  const box=$("planBox");box.textContent="";if(!SCHED.length){box.hidden=true;return}
+  const todo=SCHED.filter(x=>x.k),st=new Map(todo.map(x=>[x,planState(x)])),done=todo.filter(x=>st.get(x).fin).length,next=todo.find(x=>!st.get(x).fin);
+  const h=el("div","plan-head"),t=el("h2",null,"Your study plan: sit these NEW mocks");t.id="planH";
+  h.append(t,el("p",null,`One session a day. Sit each one by the date shown, in this order. ${done} of ${todo.length} done.`));box.append(h);
+  for(const x of SCHED){
+    if(!x.k){const r=el("div","plan-exam");r.append(el("span","plan-date",dayCol(x.d)),el("b",null,x.exam));box.append(r);continue}
+    const s=st.get(x),isNext=x===next,row=el("button","plan-row"+(isNext?" next":"")+(s.fin&&!s.act?" done":""));row.type="button";
+    const nm=`${x.k.slice(0,4)} Mock ${mockNum(x.k)}`;
+    const dt=el("span","plan-date",dayCol(x.d));if(isToday(x.d))dt.append(el("small",null,"today"));
+    const mid=el("span","plan-mid"),l1=el("span","plan-name",nm+" ");l1.append(tag("new","NEW"));
+    mid.append(l1,el("small",null,`${SESS[x.s].label} · ${MODES[x.m].label}`));
+    const act=el("span","plan-act",s.act?`Resume · ${s.n}/${s.total}`:s.fin?`Done · ${s.fin.correct}/${s.fin.total}`:s.ready?"Start":x.r);
+    if(!s.ready&&!s.fin&&!s.act){row.disabled=true;act.classList.add("wait")}
+    row.setAttribute("aria-label",`${dayTxt(x.d)}: ${nm} (new), ${SESS[x.s].label}, ${MODES[x.m].label}. ${isNext?"Next to sit. ":""}${act.textContent}`);
+    if(isNext)l1.append(" ",tag("nxt","NEXT"));
+    row.append(dt,mid,act);row.onclick=()=>openSetup(x.k,x.s,s.act?s.act.mode:x.m);box.append(row);
+  }
 }
 function renderHome(){
+  drawPlan();
   const wrap=$("papers");wrap.textContent="";
   for(const P of ["FLK1","FLK2"]){
     const card=el("section","paper");const h=el("div","paper-head");h.append(el("h2",null,P==="FLK1"?"FLK1 papers":"FLK2 papers"));
     const sub=el("div","sub");sub.append(el("span",null,"Session 1: "+PAPER[P].s1),el("span",null,"Session 2: "+PAPER[P].s2));h.append(sub);card.append(h);
-    const firstNew=(MOCKS[P].find(([k])=>isNew(k))||[])[0];
+    const fresh=MOCKS[P].map(([k])=>k).filter(isNew),coming=[...new Set(SCHED.filter(x=>x.k&&x.k.startsWith(P)&&!fresh.includes(x.k)).map(x=>mockNum(x.k)))];
+    const head=(a,b)=>{const p=el("p","list-h");p.append(el("b",null,a),b);card.append(p)};
     for(const [key,ver] of MOCKS[P]){
-      const head=key===firstNew?"New editions, written from the full study guide. This is the study plan:":key.slice(5)==="04"&&firstNew?"Earlier versions of Mocks 04 to 06. Your saved answers stay here:":key.slice(5)==="07"?"Spare papers, not in the study plan:":"";
-      if(head){const sp=el("p","muted",head);sp.style.padding="14px 18px 0";sp.style.margin="0";card.append(sp)}
-      const row=el("button","mock-row");row.type="button";row.setAttribute("aria-label",`Open ${mockLabel(key)}`);
-      const nm=el("div","mock-name",`Mock ${mockNum(key)}`);nm.append(el("small",null,ver+(PLAN[key]?" · "+PLAN[key]:"")));
+      if(key===fresh[0])head("NEW papers."," Sit these:");
+      if(key.slice(5)==="01"){if(coming.length)head(`NEW Mock${coming.length>1?"s":""} ${listOf(coming)}`,` ${coming.length>1?"are":"is"} being written. The dates are in your study plan above.`);head("Already sat."," Nothing to do here:")}
+      if(key.slice(5)==="04")head("OLD versions of Mocks 04 to 06."," Do not sit these. Your saved answers are kept:");
+      if(key.slice(5)==="07")head("OLD spare papers."," Not in your plan. Do not sit these:");
+      const row=el("button","mock-row"+(isOld(key)?" old":""));row.type="button";row.setAttribute("aria-label",`Open ${mockLabel(key)}`);
+      const nm=el("div","mock-name",`Mock ${mockNum(key)}`);nm.append(" ",isNew(key)?tag("new","NEW"):isOld(key)?tag("old","OLD"):tag("sat","SAT"),el("small",null,isNew(key)?PLAN[key]:isOld(key)?"do not sit":ver));
       row.append(nm,cellFor(key,"s1"),cellFor(key,"s2"));row.onclick=()=>openSetup(key);card.append(row);
     }
     wrap.append(card);
@@ -384,12 +454,12 @@ function renderHome(){
 
 /* ---------- Setup dialog ---------- */
 let SETUP={key:null,sess:"s1",mode:"learn"},setupTok=0;
-function openSetup(key){SETUP.key=key;if(!isReady(key,SETUP.sess))SETUP.sess="s1";drawSetup()}
+function openSetup(key,sess,mode){SETUP.key=key;if(sess)SETUP.sess=sess;if(mode)SETUP.mode=mode;if(!isReady(key,SETUP.sess))SETUP.sess="s1";drawSetup()}
 async function drawSetup(){
   const ov=$("overlay");ov.hidden=false;ov.textContent="";
   const d=el("div","dialog");d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-labelledby","setupH");
   const h=el("h2",null,mockLabel(SETUP.key));h.id="setupH";d.append(h);
-  d.append(el("p","note","Choose a session and a mode."));
+  d.append(el("p","note",planNote(SETUP.key)));
   const s1=el("div","seg");
   for(const s of ["s1","s2","full"]){const b=el("button");b.type="button";b.setAttribute("aria-pressed",String(SETUP.sess===s));
     const l=el("span");l.append(el("b",null,SESS[s].label),el("small",null,s==="full"?"All 170 questions, both sessions":PAPER[SETUP.key.slice(0,4)][s]));
