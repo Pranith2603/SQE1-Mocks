@@ -307,7 +307,7 @@ details p{font-size:14px;margin-top:8px}
 <div id="overlay" class="overlay" hidden></div>
 
 <script>
-const OFFLINE=true;const SW_CACHE="sqe1-9df37143c3";
+const OFFLINE=true;const SW_CACHE="sqe1-9cfa12d46f";
 const PLAN={"FLK1-01":"sat","FLK1-02":"sat","FLK1-03":"sat","FLK2-01":"sat","FLK2-02":"sat","FLK2-03":"sat","FLK1-14":"30 Dec and 2 Jan","FLK1-15":"4 and 5 Jan","FLK1-04":"old, do not sit","FLK1-05":"old, do not sit","FLK1-06":"old, do not sit","FLK2-14":"28 and 29 Dec","FLK2-04":"old, do not sit","FLK2-05":"old, do not sit","FLK2-06":"old, do not sit"};
 const MOCKS={"FLK1":[["FLK1-14","new"],["FLK1-15","new"],["FLK1-01","v1.2"],["FLK1-02","v1.1"],["FLK1-03","v1"],["FLK1-04","v3"],["FLK1-05","v3"],["FLK1-06","v3"],["FLK1-07","v1"],["FLK1-08","v1"],["FLK1-09","v1"],["FLK1-10","v1"]],"FLK2":[["FLK2-14","new"],["FLK2-01","v1"],["FLK2-02","v3"],["FLK2-03","v3"],["FLK2-04","v3"],["FLK2-05","v3"],["FLK2-06","v3"],["FLK2-07","v1"],["FLK2-08","v1"],["FLK2-09","v1"],["FLK2-10","v1"]]};
 const PAPER={FLK1:{s1:"Business Law & Practice · Dispute Resolution · Legal Services",s2:"Contract · Tort · Legal System & Constitutional"},FLK2:{s1:"Wills & Estates · Trusts · Land Law",s2:"Property Practice · Criminal Liability · Criminal Practice"}};
@@ -484,7 +484,7 @@ async function drawSetup(){
   if(tok!==setupTok||ov.hidden)return;
   const n=saved&&saved.status==="active"?Object.keys(saved.answers||{}).length:0;
   if(n){info.textContent=`You have a saved session: ${n} answered`+(SETUP.mode==="exam"&&saved.remaining!=null?`, ${fmt(saved.remaining)} left on the clock.`:".");go.textContent="Resume";fresh.hidden=false;
-    fresh.onclick=()=>{closeOverlay();startQuiz(SETUP.key,SETUP.sess,SETUP.mode,null)};go.onclick=()=>{closeOverlay();startQuiz(SETUP.key,SETUP.sess,SETUP.mode,saved)}}
+    fresh.onclick=()=>{closeOverlay();startQuiz(SETUP.key,SETUP.sess,SETUP.mode,null,true)};go.onclick=()=>{closeOverlay();startQuiz(SETUP.key,SETUP.sess,SETUP.mode,saved)}}
   else{info.textContent=SETUP.mode==="exam"?"The clock pauses if you leave the page or press Save & exit.":"Your answers save as you go, so you can stop and resume any time.";go.onclick=()=>{closeOverlay();startQuiz(SETUP.key,SETUP.sess,SETUP.mode,null)}}
 }
 function closeOverlay(){const ov=$("overlay");ov.hidden=true;ov.textContent=""}
@@ -493,12 +493,12 @@ $("overlay").addEventListener("click",e=>{if(e.target.id==="overlay")closeOverla
 /* ---------- Quiz ---------- */
 let Q=null,tick=null;
 function show(view){for(const v of ["home","quiz","results"])$(v).hidden=v!==view;window.scrollTo(0,0)}
-async function startQuiz(key,sess,mode,saved){
+async function startQuiz(key,sess,mode,saved,restart){
   let all;try{all=await loadMock(key)}catch(e){alertBox("This paper didn’t load. Check your connection and try again.");return}
   const [a,b]=SESS[sess].range;const qs=all.filter(q=>q.n>=a&&q.n<=b);
   const id=`${key}-${sess}-${mode}`;
-  Q={id,key,sess,mode,qs,answers:{},flags:[],idx:0,remaining:SESS[sess].mins*60*mult(),elapsed:0,startedAt:Date.now(),status:"active"};
-  if(saved){Object.assign(Q,{answers:saved.answers||{},flags:saved.flags||[],remaining:saved.remaining??Q.remaining,elapsed:saved.elapsed||0,startedAt:saved.startedAt||Date.now()});
+  Q={id,key,sess,mode,qs,answers:{},flags:[],idx:0,remaining:SESS[sess].mins*60*mult(),elapsed:0,startedAt:Date.now(),status:"active",restart:!!restart};
+  if(saved){Object.assign(Q,{answers:saved.answers||{},flags:saved.flags||[],remaining:saved.remaining??Q.remaining,elapsed:saved.elapsed||0,startedAt:saved.startedAt||Date.now(),restart:!!saved.restart,savedAt:saved.updatedAt,base:{...(saved.answers||{})}});
     const firstOpen=qs.findIndex(q=>!Q.answers[q.n]);Q.idx=Math.max(0,Math.min(qs.length-1,saved.cur!=null?saved.cur:(firstOpen<0?0:firstOpen)))}
   $("crumbPaper").textContent=mockLabel(key);$("crumbSess").textContent=`· ${SESS[sess].label} · ${mode==="exam"?"Exam mode":"Learning mode"}`;
   $("flagBtn").hidden=mode!=="exam";$("kbdFlag").hidden=mode!=="exam";$("kbdSubmit").hidden=mode!=="learn";$("scorePill").hidden=mode!=="learn";
@@ -506,7 +506,40 @@ async function startQuiz(key,sess,mode,saved){
   show("quiz");renderQ();saveProgress();startClock();
 }
 function cur(){return Q.qs[Q.idx]}
-function saveProgress(){if(!Q)return;sSet("progress/"+Q.id,{id:Q.id,key:Q.key,sess:Q.sess,mode:Q.mode,answers:Q.answers,flags:Q.flags,cur:Q.idx,remaining:Math.round(Q.remaining),elapsed:Math.round(Q.elapsed),startedAt:Q.startedAt,status:Q.status,updatedAt:Date.now()})}
+/* Two saved copies of one session are combined, never swapped: an answer given on either device is kept. */
+function mergeProg(a,b){
+  if(!a||!b)return a||b;
+  const nA=Object.keys(a.answers||{}).length,nB=Object.keys(b.answers||{}).length;
+  const newer=(+b.updatedAt||0)>(+a.updatedAt||0)?b:a,older=newer===a?b:a;
+  if(a.startedAt!==b.startedAt){
+    const later=(+b.startedAt||0)>(+a.startedAt||0)?b:a;
+    if(later.restart)return later;
+    if(a.status!=="active"||b.status!=="active"||nA===nB)return newer;
+    return nA>nB?a:b}
+  const fuller=nA===nB?newer:nA>nB?a:b,done=a.status==="done"||b.status==="done";
+  const m={...newer,answers:{...(older.answers||{}),...(newer.answers||{})},cur:fuller.cur,elapsed:Math.max(+a.elapsed||0,+b.elapsed||0),status:done?"done":newer.status};
+  if(a.remaining!=null&&b.remaining!=null)m.remaining=Math.min(a.remaining,b.remaining);
+  if(progSig(m)!==progSig(newer))m.updatedAt=(+newer.updatedAt||0)+1;
+  return m}
+function progSig(p){return JSON.stringify([p.startedAt,p.status,p.cur,p.elapsed,p.remaining,Object.entries(p.answers||{}).sort((x,y)=>x[0]-y[0]),p.flags||[]])}
+const qState=()=>({id:Q.id,key:Q.key,sess:Q.sess,mode:Q.mode,answers:Q.answers,flags:Q.flags,cur:Q.idx,remaining:Math.round(Q.remaining),elapsed:Math.round(Q.elapsed),startedAt:Q.startedAt,status:Q.status,updatedAt:Date.now(),...(Q.restart?{restart:true}:{})});
+/* Brings the open session up to the saved copy. False if the saved copy is a different or finished session. */
+function absorb(){
+  const prev=LS.get("progress/"+Q.id);if(!prev)return true;
+  const m=mergeProg(prev,{...qState(),updatedAt:Q.savedAt||Date.now()});
+  if(m.startedAt!==Q.startedAt||(m.status==="done"&&Q.status!=="done")){
+    if(Q.status==="done")return false;
+    const k=[Q.key,Q.sess,Q.mode];clearInterval(tick);Q=null;closeOverlay();
+    if(m.status==="active")startQuiz(...k,m);else{show("home");refreshHome();alertBox("You finished this session on your other device. Your result is on the home page.")}
+    return false}
+  const c=cur(),was=Q.answers[c.n],base=Q.base||{};
+  for(const n in Q.answers)if(Q.answers[n]!==base[n])m.answers[n]=Q.answers[n]; /* an answer just given here wins */
+  Q.answers=m.answers;Q.elapsed=Math.max(Q.elapsed,m.elapsed);if(Q.mode==="exam"&&m.remaining!=null)Q.remaining=Math.min(Q.remaining,m.remaining);
+  if(!was&&Q.answers[c.n]){Q.pend=null;Q.idx=Math.max(0,Math.min(Q.qs.length-1,m.cur??Q.idx))}
+  return true}
+function saveProgress(){if(!Q||!absorb())return;const s=qState();Q.savedAt=s.updatedAt;Q.base={...Q.answers};sSet("progress/"+Q.id,s)}
+/* After a sync, show answers that came from the other device in the open session. */
+function refreshOpen(){if(!Q||$("quiz").hidden)return;const b=JSON.stringify(Q.answers);if(!absorb()||!Q)return;Q.base={...Q.answers};if(JSON.stringify(Q.answers)!==b)renderQ()}
 function startClock(){clearInterval(tick);let last=Date.now();
   tick=setInterval(()=>{const now=Date.now(),dt=(now-last)/1000;last=now;if(document.hidden||!Q||$("quiz").hidden||!$("overlay").hidden)return;if(Q.mode==="learn"&&Q.answers[cur().n]){drawClock();return}
     Q.elapsed+=dt;if(Q.mode==="exam"){Q.remaining-=dt;if(Q.remaining<=0){Q.remaining=0;drawClock();endSession(true);return}}drawClock()},1000);drawClock()}
@@ -516,6 +549,7 @@ function drawClock(){const t=$("timer");
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&Q&&!$("quiz").hidden)saveProgress()});
 
 function renderQ(){
+  if(!Q)return;
   const q=cur(),n=Q.qs.length,ans=Q.answers[q.n],learn=Q.mode==="learn",locked=learn&&!!ans;
   $("qCount").textContent=`Question ${Q.idx+1} of ${n}`+(Q.sess!=="s1"&&Q.qs[0].n!==1?` (paper Q${q.n})`:"");
   const done=Object.keys(Q.answers).length;$("progBar").style.width=pct(done,n)+"%";
@@ -655,8 +689,9 @@ async function histMerge(obj){
   const haveA=new Set(a.map(x=>x&&x.id)),haveP={};for(const x of p)if(x&&x.id)haveP[x.id]=x;
   let na=0,np=0;
   for(const x of obj.attempts){if(!x||typeof x.id!=="string"||!/^FLK[12]-\d\d-(s1|s2|full)-(learn|exam)-\d+$/.test(x.id)||haveA.has(x.id))continue;sSet("attempts/"+x.id,x);haveA.add(x.id);na++}
-  for(const x of obj.progress){if(!x||typeof x.id!=="string"||!/^FLK[12]-\d\d-(s1|s2|full)-(learn|exam)$/.test(x.id))continue;const cur=haveP[x.id];
-    if(!cur||(+x.updatedAt||0)>(+cur.updatedAt||0)){sSet("progress/"+x.id,x);haveP[x.id]=x;np++}}
+  for(const x of obj.progress){if(!x||typeof x.id!=="string"||!/^FLK[12]-\d\d-(s1|s2|full)-(learn|exam)$/.test(x.id))continue;const had=haveP[x.id],m=mergeProg(had,x);
+    if(!had||progSig(m)!==progSig(had)||(+m.updatedAt||0)!==(+had.updatedAt||0)){sSet("progress/"+x.id,m);haveP[x.id]=m;np++}}
+  if(np)refreshOpen();
   return {na,np};
 }
 async function histSaveFile(){
