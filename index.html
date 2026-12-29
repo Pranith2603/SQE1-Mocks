@@ -181,6 +181,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .timer.warn{background:var(--bad-soft);color:var(--bad)}
 .qbar .btn{min-height:36px;padding:6px 12px;font-size:14px}
 .btn.flagged{background:var(--flag-soft);border-color:var(--flag);color:var(--flag)}
+.syncline{margin:0 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;font-size:14px;line-height:1.45}
+.syncline.inquiz{margin:0;border-width:1px 0 0;border-radius:0;font-size:13px;padding:6px 16px}
 .progress{height:4px;background:var(--sunk)}
 .progress i{display:block;height:100%;background:var(--accent);transition:width .2s}
 .score-pill{font-size:13px;font-weight:600;padding:4px 10px;border-radius:6px;background:var(--good-soft);color:var(--good)}
@@ -287,6 +289,7 @@ details p{font-size:14px;margin-top:8px}
       </div>
       <span id="saveChip" class="chip"><span class="dot"></span><span id="saveText">Connecting…</span></span>
     </div>
+    <p class="syncline" id="syncHome" role="status" hidden></p>
     <!--GUIDE-->
     <section class="gcard" id="guideCard" aria-labelledby="guideH">
       <div><h2 id="guideH">Your trap guide</h2><p id="guideSub"></p></div>
@@ -326,6 +329,7 @@ details p{font-size:14px;margin-top:8px}
       <button id="exitBtn" class="btn ghost" type="button" title="Save and return to the paper list"><span class="wide">Save &amp; </span>Exit</button>
     </div>
     <div class="progress"><i id="progBar" style="width:0%"></i></div>
+    <p class="syncline inquiz" id="syncQuiz" role="status" hidden></p>
   </div>
   <div class="wrap">
     <div class="col">
@@ -375,7 +379,7 @@ details p{font-size:14px;margin-top:8px}
 <div id="overlay" class="overlay" hidden></div>
 
 <script>
-const OFFLINE=true;const SW_CACHE="sqe1-ed4f412dba";
+const OFFLINE=true;const SW_CACHE="sqe1-a37e69658c";
 const PLAN={"FLK1-01":"sat","FLK1-02":"sat","FLK1-03":"sat","FLK2-01":"sat","FLK2-02":"sat","FLK2-03":"sat","FLK1-14":"30 Dec and 2 Jan","FLK1-15":"4 and 5 Jan","FLK1-04":"old, do not sit","FLK1-05":"old, do not sit","FLK1-06":"old, do not sit","FLK2-14":"28 and 29 Dec","FLK2-15":"13 and 14 Jan","FLK2-04":"old, do not sit","FLK2-05":"old, do not sit","FLK2-06":"old, do not sit"};
 const MOCKS={"FLK1":[["FLK1-14","new"],["FLK1-15","new"],["FLK1-01","v1.2"],["FLK1-02","v1.1"],["FLK1-03","v1"],["FLK1-04","v3"],["FLK1-05","v3"],["FLK1-06","v3"],["FLK1-07","v1"],["FLK1-08","v1"],["FLK1-09","v1"],["FLK1-10","v1"]],"FLK2":[["FLK2-14","new"],["FLK2-15","new"],["FLK2-01","v1"],["FLK2-02","v3"],["FLK2-03","v3"],["FLK2-04","v3"],["FLK2-05","v3"],["FLK2-06","v3"],["FLK2-07","v1"],["FLK2-08","v1"],["FLK2-09","v1"],["FLK2-10","v1"]]};
 const PAPER={FLK1:{s1:"Business Law & Practice · Dispute Resolution · Legal Services",s2:"Contract · Tort · Legal System & Constitutional"},FLK2:{s1:"Wills & Estates · Trusts · Land Law",s2:"Property Practice · Criminal Liability · Criminal Practice"}};
@@ -584,14 +588,15 @@ function cur(){return Q.qs[Q.idx]}
 function mergeProg(a,b){
   if(!a||!b)return a||b;
   const nA=Object.keys(a.answers||{}).length,nB=Object.keys(b.answers||{}).length;
-  const newer=(+b.updatedAt||0)>(+a.updatedAt||0)?b:a,older=newer===a?b:a;
+  const newer=(+b.updatedAt||0)>(+a.updatedAt||0)?b:a;
   if(a.startedAt!==b.startedAt){
     const later=(+b.startedAt||0)>(+a.startedAt||0)?b:a;
     if(later.restart)return later;
     if(a.status!=="active"||b.status!=="active"||nA===nB)return newer;
     return nA>nB?a:b}
   const fuller=nA===nB?newer:nA>nB?a:b,done=a.status==="done"||b.status==="done";
-  const m={...newer,answers:{...(older.answers||{}),...(newer.answers||{})},cur:fuller.cur,elapsed:Math.max(+a.elapsed||0,+b.elapsed||0),status:done?"done":newer.status};
+  const top=newer.mode==="learn"?fuller:newer,low=top===a?b:a;
+  const m={...newer,answers:{...(low.answers||{}),...(top.answers||{})},cur:fuller.cur,elapsed:Math.max(+a.elapsed||0,+b.elapsed||0),status:done?"done":newer.status};
   if(a.remaining!=null&&b.remaining!=null)m.remaining=Math.min(a.remaining,b.remaining);
   if(progSig(m)!==progSig(newer))m.updatedAt=(+newer.updatedAt||0)+1;
   return m}
@@ -607,7 +612,8 @@ function absorb(){
     if(m.status==="active")startQuiz(...k,m);else{show("home");refreshHome();alertBox("You finished this session on your other device. Your result is on the home page.")}
     return false}
   const c=cur(),was=Q.answers[c.n],base=Q.base||{};
-  for(const n in Q.answers)if(Q.answers[n]!==base[n])m.answers[n]=Q.answers[n]; /* an answer just given here wins */
+  if(Q.mode==="learn"){if(prev.startedAt===Q.startedAt)m.answers={...m.answers,...prev.answers}} /* a submitted answer is final */
+  else for(const n in Q.answers)if(Q.answers[n]!==base[n])m.answers[n]=Q.answers[n]; /* an answer just given here wins */
   Q.answers=m.answers;Q.elapsed=Math.max(Q.elapsed,m.elapsed);if(Q.mode==="exam"&&m.remaining!=null)Q.remaining=Math.min(Q.remaining,m.remaining);
   if(!was&&Q.answers[c.n]){Q.pend=null;Q.idx=Math.max(0,Math.min(Q.qs.length-1,m.cur??Q.idx))}
   return true}
@@ -872,49 +878,62 @@ async function offlineStatus(){
 const SYNC_REPO="Pranith2603/sqe1-results";
 
 /* ---------- Auto-sync of results through a private GitHub file ---------- */
-const SYNC={repo:SYNC_REPO,path:"results.json",busy:false,again:false,timer:null};
+const SYNC={repo:SYNC_REPO,path:"results.json",busy:0,again:false,timer:null,due:0,fails:0,state:"",run:0};
 const syncCfg=()=>{try{return JSON.parse(localStorage.getItem("sqe1:synccfg")||"null")}catch(e){return null}};
 const syncApi=()=>{try{return localStorage.getItem("sqe1:syncapi")||"https://api.github.com"}catch(e){return "https://api.github.com"}};
 const b64e=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(o)};
 const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0)));
 function syncNote(t){const n=$("syncNote");if(n)n.textContent=t}
+/* Says plainly how fresh this device is. In a session it shows only when newer answers may be missing. */
+function syncState(st){if(st)SYNC.state=st;const c=syncCfg(),on=!!(c&&c.token&&SYNC.repo);let last=0;try{if(st==="ok")localStorage.setItem("sqe1:lastsync",String(Date.now()));last=+localStorage.getItem("sqe1:lastsync")||0}catch(e){}
+  const d=new Date(last),day=d.toDateString()===new Date().toDateString()?"":" on "+d.toLocaleDateString([], {day:"numeric",month:"short"});
+  const when=last?d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+day:"";
+  const t=SYNC.state==="ok"?`Up to date with your other device at ${when}.`:SYNC.state==="checking"?"Checking for newer answers from your other device…":(last?`No connection. This device was last up to date at ${when}. Answers given on your other device after that are not here yet.`:"No connection. Answers from your other device are not here yet.");
+  const h=$("syncHome"),q=$("syncQuiz");if(h){h.hidden=!on||!SYNC.state;h.textContent=t}if(q){q.hidden=!on||SYNC.state!=="fail";q.textContent=t}}
+function syncFail(){syncState("fail");const w=[3000,8000,20000,60000][Math.min(SYNC.fails++,3)];if(document.visibilityState==="visible"&&!(typeof navigator!=="undefined"&&navigator.onLine===false))syncSoon(w)}
 function drawSync(){const c=syncCfg(),on=!!(c&&c.token);$("syncSetup").style.display=on?"none":"flex";$("syncOff").style.display=on?"flex":"none";$("syncBar").style.display=SYNC.repo?"flex":"none";
-  if(!(c&&c.token))syncNote("Sync is off. Set it up once on each device to keep phone and laptop results in step.")}
+  syncState();if(!(c&&c.token))syncNote("Sync is off. Set it up once on each device to keep phone and laptop results in step.")}
 async function ghReq(method,body){const c=syncCfg();
-  const r=await fetch(`${syncApi()}/repos/${SYNC.repo}/contents/${SYNC.path}`+(method==="GET"?`?t=${Date.now()}`:""),{method,cache:"no-store",headers:{"Authorization":"Bearer "+c.token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+  const r=await fetch(`${syncApi()}/repos/${SYNC.repo}/contents/${SYNC.path}`+(method==="GET"?`?t=${Date.now()}`:""),{method,cache:"no-store",headers:{"Authorization":"Bearer "+c.token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,...(typeof AbortSignal!=="undefined"&&AbortSignal.timeout?{signal:AbortSignal.timeout(15000)}:{})});
   return r}
 async function syncNow(){
   const c=syncCfg();if(!c||!c.token||!SYNC.repo)return;
-  if(SYNC.busy){SYNC.again=true;return}SYNC.busy=true;
+  if(SYNC.busy&&Date.now()-SYNC.busy<40000){SYNC.again=true;return}
+  /* a request frozen while the device slept must not block later ones */
+  clearTimeout(SYNC.timer);SYNC.timer=null;const run=++SYNC.run;SYNC.busy=Date.now();if(SYNC.state!=="ok"||Date.now()-(+localStorage.getItem("sqe1:lastsync")||0)>90000)syncState("checking");
   try{for(let attempt=0;attempt<3;attempt++){
-    if(typeof navigator!=="undefined"&&navigator.onLine===false){syncNote("Offline: results will sync when you're back online.");return}
+    if(typeof navigator!=="undefined"&&navigator.onLine===false){syncNote("Offline: results will sync when you're back online.");syncFail();return}
     let r=await ghReq("GET");let sha=null,remote=null;
-    if(r.status===401||r.status===403){syncNote("Sync key not accepted. Set it up again.");return}
+    if(r.status===401||r.status===403){syncNote("Sync key not accepted. Set it up again.");syncState("fail");return}
     if(r.ok){const j=await r.json();sha=j.sha;try{remote=JSON.parse(b64d(j.content||""))}catch(e){remote=null}}
-    else if(r.status!==404){syncNote(`Couldn't reach the sync store (${r.status}). Will retry.`);return}
+    else if(r.status!==404){syncNote(`Couldn't reach the sync store (${r.status}). Will retry.`);syncFail();return}
     let got={na:0,np:0};if(remote&&remote.app==="sqe1-mock-practice")got=await histMerge(remote);
     const local=await histCollect();
     const sig=o=>JSON.stringify([o.attempts.map(x=>x.id).sort(),o.progress.map(x=>x.id+":"+(x.updatedAt||0)).sort()]);
-    if(remote&&remote.app==="sqe1-mock-practice"&&sig(remote)===sig(local)){if(got.na||got.np)await refreshHome();syncNote(`In step with your other devices · checked ${new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}`);return}
+    if(remote&&remote.app==="sqe1-mock-practice"&&sig(remote)===sig(local)){if(got.na||got.np)await refreshHome();SYNC.fails=0;syncState("ok");syncNote(`In step with your other devices · checked ${new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}`);return}
     local.from="sync";
     const body={message:"SQE1 results "+new Date().toISOString(),content:b64e(JSON.stringify(local))};if(sha)body.sha=sha;
     r=await ghReq("PUT",body);
     if(r.status===409||r.status===422){continue}
-    if(!r.ok){syncNote(r.status===401||r.status===403?"Sync key can't write to the store. Set it up again.":`Sync failed (${r.status}). Will retry.`);return}
+    if(!r.ok){syncNote(r.status===401||r.status===403?"Sync key can't write to the store. Set it up again.":`Sync failed (${r.status}). Will retry.`);syncFail();return}
     if(got.na||got.np)await refreshHome();
-    syncNote(`Synced ${new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}`+(got.na?` · ${got.na} new result${got.na>1?"s":""} from your other device`:""));return}
-    syncNote("Sync was busy. Will retry.")}
-  catch(e){syncNote("Offline: results will sync when you're back online.")}
-  finally{SYNC.busy=false;if(SYNC.again){SYNC.again=false;setTimeout(syncNow,1500)}}
+    SYNC.fails=0;syncState("ok");syncNote(`Synced ${new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}`+(got.na?` · ${got.na} new result${got.na>1?"s":""} from your other device`:""));return}
+    syncNote("Sync was busy. Will retry.");syncFail()}
+  catch(e){if(run===SYNC.run){syncNote("Offline: results will sync when you're back online.");syncFail()}}
+  finally{if(run!==SYNC.run)return;SYNC.busy=0;if(SYNC.again){SYNC.again=false;setTimeout(syncNow,1500)}}
 }
-function syncSoon(ms){clearTimeout(SYNC.timer);SYNC.timer=setTimeout(syncNow,ms)}
-const _sSet=sSet;sSet=function(path,obj){_sSet(path,obj);if(syncCfg()&&String(path).startsWith("attempts/"))syncSoon(1500);else if(syncCfg())syncSoon(20000)};
+/* The earliest request wins: answering questions never postpones a sync that is already due. */
+function syncSoon(ms){const at=Date.now()+ms;if(SYNC.timer&&SYNC.due<=at&&SYNC.due>Date.now()-1000)return;clearTimeout(SYNC.timer);SYNC.due=at;SYNC.timer=setTimeout(()=>{SYNC.timer=null;syncNow()},ms)}
+const _sSet=sSet;sSet=function(path,obj){_sSet(path,obj);if(syncCfg()&&String(path).startsWith("attempts/"))syncSoon(1500);else if(syncCfg())syncSoon(4000)};
 $("syncGo").onclick=async()=>{const t=$("syncKey").value.trim();if(!t){syncNote("Paste the key first.");return}
   try{localStorage.setItem("sqe1:synccfg",JSON.stringify({token:t,at:Date.now()}))}catch(e){}$("syncKey").value="";drawSync();syncNote("Checking…");await syncNow()};
 $("syncStop").onclick=()=>{try{localStorage.removeItem("sqe1:synccfg")}catch(e){}drawSync()};
 $("syncBtn").onclick=()=>syncNow();
-window.addEventListener("online",()=>syncSoon(500));
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncSoon(500)});
+const syncWake=()=>{SYNC.fails=0;syncSoon(200)};
+window.addEventListener("online",syncWake);window.addEventListener("focus",syncWake);window.addEventListener("pageshow",e=>{if(e.persisted)syncWake()});
+window.addEventListener("offline",()=>{if(syncCfg())syncState("fail")});
+/* Opening the app fetches at once; leaving it sends the last answer at once. */
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncWake();else syncNow()});
 setInterval(()=>{if(document.visibilityState==="visible")syncNow()},120000);
 
 /* ---------- Boot ---------- */
