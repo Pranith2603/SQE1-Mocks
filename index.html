@@ -290,6 +290,7 @@ details p{font-size:14px;margin-top:8px}
       <span id="saveChip" class="chip"><span class="dot"></span><span id="saveText">Connecting…</span></span>
     </div>
     <p class="syncline" id="syncHome" role="status" hidden></p>
+    <div class="syncline" id="pushBar" hidden><span id="pushNote">This phone can save your PC answers by itself, even while the app is closed.</span> <button id="pushBtn" class="btn" type="button" style="margin-top:8px">Turn on phone updates</button></div>
     <!--GUIDE-->
     <section class="gcard" id="guideCard" aria-labelledby="guideH">
       <div><h2 id="guideH">Your trap guide</h2><p id="guideSub"></p></div>
@@ -379,7 +380,7 @@ details p{font-size:14px;margin-top:8px}
 <div id="overlay" class="overlay" hidden></div>
 
 <script>
-const OFFLINE=true;const SW_CACHE="sqe1-a37e69658c";
+const OFFLINE=true;const SW_CACHE="sqe1-0945a467f2";
 const PLAN={"FLK1-01":"sat","FLK1-02":"sat","FLK1-03":"sat","FLK2-01":"sat","FLK2-02":"sat","FLK2-03":"sat","FLK1-14":"30 Dec and 2 Jan","FLK1-15":"4 and 5 Jan","FLK1-04":"old, do not sit","FLK1-05":"old, do not sit","FLK1-06":"old, do not sit","FLK2-14":"28 and 29 Dec","FLK2-15":"13 and 14 Jan","FLK2-04":"old, do not sit","FLK2-05":"old, do not sit","FLK2-06":"old, do not sit"};
 const MOCKS={"FLK1":[["FLK1-14","new"],["FLK1-15","new"],["FLK1-01","v1.2"],["FLK1-02","v1.1"],["FLK1-03","v1"],["FLK1-04","v3"],["FLK1-05","v3"],["FLK1-06","v3"],["FLK1-07","v1"],["FLK1-08","v1"],["FLK1-09","v1"],["FLK1-10","v1"]],"FLK2":[["FLK2-14","new"],["FLK2-15","new"],["FLK2-01","v1"],["FLK2-02","v3"],["FLK2-03","v3"],["FLK2-04","v3"],["FLK2-05","v3"],["FLK2-06","v3"],["FLK2-07","v1"],["FLK2-08","v1"],["FLK2-09","v1"],["FLK2-10","v1"]]};
 const PAPER={FLK1:{s1:"Business Law & Practice · Dispute Resolution · Legal Services",s2:"Contract · Tort · Legal System & Constitutional"},FLK2:{s1:"Wills & Estates · Trusts · Land Law",s2:"Property Practice · Criminal Liability · Criminal Practice"}};
@@ -581,7 +582,7 @@ async function startQuiz(key,sess,mode,saved,restart){
   $("crumbPaper").textContent=mockLabel(key);$("crumbSess").textContent=`· ${SESS[sess].label} · ${mode==="exam"?"Exam mode":"Learning mode"}`;
   $("flagBtn").hidden=mode!=="exam";$("kbdFlag").hidden=mode!=="exam";$("kbdSubmit").hidden=mode!=="learn";$("scorePill").hidden=mode!=="learn";
   $("endBtn").textContent=mode==="exam"?"End session":"Finish";
-  show("quiz");renderQ();saveProgress();startClock();
+  show("quiz");renderQ();saveProgress();if(Q)startClock();
 }
 function cur(){return Q.qs[Q.idx]}
 /* Two saved copies of one session are combined, never swapped: an answer given on either device is kept. */
@@ -617,7 +618,7 @@ function absorb(){
   Q.answers=m.answers;Q.elapsed=Math.max(Q.elapsed,m.elapsed);if(Q.mode==="exam"&&m.remaining!=null)Q.remaining=Math.min(Q.remaining,m.remaining);
   if(!was&&Q.answers[c.n]){Q.pend=null;Q.idx=Math.max(0,Math.min(Q.qs.length-1,m.cur??Q.idx))}
   return true}
-function saveProgress(){if(!Q||!absorb())return;const s=qState();Q.savedAt=s.updatedAt;Q.base={...Q.answers};sSet("progress/"+Q.id,s)}
+function saveProgress(){if(!Q)return;const given=Object.keys(Q.answers).filter(n=>Q.answers[n]!==(Q.base||{})[n]).length;if(!absorb())return;if(given||Q.status==="done")pauseCount(given||1);const s=qState();Q.savedAt=s.updatedAt;Q.base={...Q.answers};sSet("progress/"+Q.id,s)}
 /* After a sync, show answers that came from the other device in the open session. */
 function refreshOpen(){if(!Q||$("quiz").hidden)return;const b=JSON.stringify(Q.answers);if(!absorb()||!Q)return;Q.base={...Q.answers};if(JSON.stringify(Q.answers)!==b)renderQ()}
 function startClock(){clearInterval(tick);let last=Date.now();
@@ -665,12 +666,12 @@ function feedback(q,ans){
 }
 function choose(L){const q=cur();if(Q.mode==="learn"){if(Q.answers[q.n])return;Q.pend={n:q.n,L};renderQ();const sb=$("submitBtn");if(sb)sb.scrollIntoView({behavior:"auto",block:"nearest"});return}Q.answers[q.n]=L;saveProgress();renderQ()}
 function submitAns(){const q=cur();if(Q.mode!=="learn"||Q.answers[q.n]||!Q.pend||Q.pend.n!==q.n)return;Q.answers[q.n]=Q.pend.L;Q.pend=null;saveProgress();renderQ();
-  if(Q.mode==="learn")$("fb").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"nearest"})}
+  if(Q&&Q.mode==="learn")$("fb").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"nearest"})}
 function go(d){Q.pend=null;const n=Q.qs.length;if(Q.idx+d>=n){endSession(false);return}Q.idx=Math.max(0,Math.min(n-1,Q.idx+d));saveProgress();renderQ();window.scrollTo(0,0)}
 $("prevBtn").onclick=()=>go(-1);$("nextBtn").onclick=()=>go(1);
 $("flagBtn").onclick=()=>{const n=cur().n;const i=Q.flags.indexOf(n);if(i<0)Q.flags.push(n);else Q.flags.splice(i,1);saveProgress();renderQ()};
 $("navBtn").onclick=openNav;$("endBtn").onclick=()=>endSession(false);
-$("exitBtn").onclick=()=>{saveProgress();clearInterval(tick);Q=null;show("home");refreshHome();if(typeof UPD!=="undefined"&&UPD)setTimeout(()=>location.reload(),1200)};
+$("exitBtn").onclick=()=>{saveProgress();pauseAsk();clearInterval(tick);Q=null;show("home");refreshHome();if(typeof UPD!=="undefined"&&UPD)setTimeout(()=>location.reload(),1200)};
 
 function openNav(){
   const ov=$("overlay");ov.hidden=false;ov.textContent="";const d=el("div","dialog");d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");
@@ -878,7 +879,7 @@ async function offlineStatus(){
 const SYNC_REPO="Pranith2603/sqe1-results";
 
 /* ---------- Auto-sync of results through a private GitHub file ---------- */
-const SYNC={repo:SYNC_REPO,path:"results.json",busy:0,again:false,timer:null,due:0,fails:0,state:"",run:0};
+const SYNC={repo:SYNC_REPO,path:"results.json",busy:0,again:false,timer:null,due:0,fails:0,state:"",run:0,pause:0};
 const syncCfg=()=>{try{return JSON.parse(localStorage.getItem("sqe1:synccfg")||"null")}catch(e){return null}};
 const syncApi=()=>{try{return localStorage.getItem("sqe1:syncapi")||"https://api.github.com"}catch(e){return "https://api.github.com"}};
 const b64e=s=>{const b=new TextEncoder().encode(s);let o="";for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(o)};
@@ -910,12 +911,14 @@ async function syncNow(){
     let got={na:0,np:0};if(remote&&remote.app==="sqe1-mock-practice")got=await histMerge(remote);
     const local=await histCollect();
     const sig=o=>JSON.stringify([o.attempts.map(x=>x.id).sort(),o.progress.map(x=>x.id+":"+(x.updatedAt||0)).sort()]);
-    if(remote&&remote.app==="sqe1-mock-practice"&&sig(remote)===sig(local)){if(got.na||got.np)await refreshHome();SYNC.fails=0;syncState("ok");syncNote(`In step with your other devices · checked ${new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}`);return}
+    const tell=SYNC.pause;
+    if(!tell&&remote&&remote.app==="sqe1-mock-practice"&&sig(remote)===sig(local)){if(got.na||got.np)await refreshHome();SYNC.fails=0;syncState("ok");syncNote(`In step with your other devices · checked ${new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}`);return}
     local.from="sync";
-    const body={message:"SQE1 results "+new Date().toISOString(),content:b64e(JSON.stringify(local))};if(sha)body.sha=sha;
+    const body={message:"SQE1 results "+new Date().toISOString()+(tell?" [pause]":""),content:b64e(JSON.stringify(local))};if(sha)body.sha=sha;
     r=await ghReq("PUT",body);
     if(r.status===409||r.status===422){continue}
     if(!r.ok){syncNote(r.status===401||r.status===403?"Sync key can't write to the store. Set it up again.":`Sync failed (${r.status}). Will retry.`);syncFail();return}
+    if(tell)pauseSent(tell);
     if(got.na||got.np)await refreshHome();
     SYNC.fails=0;syncState("ok");syncNote(`Synced ${new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}`+(got.na?` · ${got.na} new result${got.na>1?"s":""} from your other device`:""));return}
     syncNote("Sync was busy. Will retry.");syncFail()}
@@ -933,8 +936,44 @@ const syncWake=()=>{SYNC.fails=0;syncSoon(200)};
 window.addEventListener("online",syncWake);window.addEventListener("focus",syncWake);window.addEventListener("pageshow",e=>{if(e.persisted)syncWake()});
 window.addEventListener("offline",()=>{if(syncCfg())syncState("fail")});
 /* Opening the app fetches at once; leaving it sends the last answer at once. */
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncWake();else syncNow()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){takePush();syncWake()}else{pauseAsk();syncNow()}});
 setInterval(()=>{if(document.visibilityState==="visible")syncNow()},120000);
+
+/* ---------- Keeping the phone up to date by notification ----------
+   PC: after a pause (leaving, 4 minutes without an answer, or 10 answers) one upload is marked, and a workflow
+   in the private results store sends the answers to the phone. Phone: sw.js stores them; takePush() merges them. */
+const ON_PHONE=typeof SW_CACHE!=="undefined";
+const pauseNew=()=>+LS.get("meta/untold")||0;
+let pauseTimer=null;
+function pauseCount(n){if(ON_PHONE||!syncCfg())return;LS.set("meta/untold",pauseNew()+n);clearTimeout(pauseTimer);pauseTimer=setTimeout(pauseAsk,240000);if(pauseNew()>=10||(Q&&Q.status==="done"))pauseAsk()}
+function pauseAsk(){if(ON_PHONE||!syncCfg()||!pauseNew())return;
+  const wait=180000-(Date.now()-(+LS.get("meta/toldat")||0));if(wait>0&&!(Q&&Q.status==="done")){clearTimeout(pauseTimer);pauseTimer=setTimeout(pauseAsk,wait);return}
+  SYNC.pause=pauseNew();syncSoon(300)}
+function pauseSent(n){SYNC.pause=0;LS.set("meta/untold",Math.max(0,pauseNew()-n));LS.set("meta/toldat",Date.now())}
+async function takePush(){
+  if(!ON_PHONE||!("caches" in window))return;
+  try{if(!await caches.has("sqe-push"))return;const c=await caches.open("sqe-push"),r=await c.match("latest");if(!r)return;const d=await r.json();
+    const progress=(d.p||[]).map(p=>{const m=String(p.id).match(/^(FLK[12]-\d\d)-(s1|s2|full)-(learn|exam)$/);if(!m)return null;const answers={};
+      [...String(p.a)].forEach((L,i)=>{if("ABCDE".includes(L))answers[p.f+i]=L});
+      return {id:p.id,key:m[1],sess:m[2],mode:m[3],answers,flags:p.g||[],cur:p.c,remaining:p.r,elapsed:p.e,startedAt:p.s,status:p.d?"done":"active",updatedAt:p.u,...(p.x?{restart:true}:{})}}).filter(Boolean);
+    const got=await histMerge({app:"sqe1-mock-practice",format:1,attempts:[],progress});await c.delete("latest");
+    if(+d.at>(+localStorage.getItem("sqe1:lastsync")||0))localStorage.setItem("sqe1:lastsync",String(+d.at));
+    syncState();if(got.np)await refreshHome()}catch(e){}}
+async function ghFile(path,method,obj,msg,sha){const c=syncCfg();return fetch(`${syncApi()}/repos/${SYNC.repo}/contents/${path}`+(method==="GET"?`?t=${Date.now()}`:""),{method,cache:"no-store",headers:{"Authorization":"Bearer "+c.token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(obj?{"Content-Type":"application/json"}:{})},body:obj?JSON.stringify({message:msg,content:b64e(JSON.stringify(obj)),...(sha?{sha}:{})}):undefined})}
+async function pushSave(sub){const g=await ghFile("push/subscription.json","GET");const sha=g.ok?(await g.json()).sha:null;
+  const r=await ghFile("push/subscription.json","PUT",sub.toJSON(),"Phone set up [phone-setup]",sha);if(!r.ok)throw new Error("save");LS.set("meta/pushsub",sub.endpoint)}
+async function pushInit(){
+  if(!ON_PHONE||!syncCfg()||!("serviceWorker" in navigator)||!("PushManager" in window))return;
+  try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();
+    if(sub){if(LS.get("meta/pushsub")!==sub.endpoint)await pushSave(sub);return}
+    const r=await ghFile("push/public.json","GET");if(!r.ok)return;const key=JSON.parse(b64d((await r.json()).content)).publicKey;
+    const bytes=Uint8Array.from(atob(key.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+    $("pushBar").hidden=false;$("pushBtn").onclick=async()=>{
+      try{const s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});$("pushBtn").hidden=true;$("pushNote").textContent="Setting up…";
+        await pushSave(s);$("pushNote").textContent="Phone updates are on. A test notification should arrive within about a minute."}
+      catch(e){$("pushBtn").hidden=false;$("pushNote").textContent=typeof Notification!=="undefined"&&Notification.permission==="denied"?"Notifications are blocked. Allow them in iPhone Settings, Notifications, for this app, then reopen it.":"That didn’t work. Check your connection and tap again."}}
+  }catch(e){}}
+if(ON_PHONE&&"serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data==="sqe-push")takePush()});
 
 /* ---------- Boot ---------- */
 async function boot(hot){
@@ -944,7 +983,7 @@ async function boot(hot){
   try{const sd=JSON.parse(document.getElementById("sqe-seed").textContent);if(!LS.get("meta/seed-"+sd.seedId)){await histMerge(sd);LS.set("meta/seed-"+sd.seedId,{at:Date.now()})}}catch(e){}
   setSave("local");offlineStatus();
   await refreshHome();
-  drawSync();syncNow();
+  drawSync();await takePush();syncNow();pushInit();if(pauseNew())pauseTimer=setTimeout(pauseAsk,60000);
   if(hot&&hot.key){const saved=await sGet(`progress/${hot.key}-${hot.sess}-${hot.mode}`);if(saved&&saved.status==="active")startQuiz(hot.key,hot.sess,hot.mode,saved)}
 }
 try{window.claude?.hot?.snapshot?.(()=>Q?{key:Q.key,sess:Q.sess,mode:Q.mode}:{})}catch(e){}
