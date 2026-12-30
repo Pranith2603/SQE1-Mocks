@@ -399,7 +399,7 @@ details p{font-size:14px;margin-top:8px}
 <div id="overlay" class="overlay" hidden></div>
 
 <script>
-const OFFLINE=true;const SW_CACHE="sqe1-9bc6ea9ff2";
+const OFFLINE=true;const SW_CACHE="sqe1-1fa2a62d86";
 const PLAN={"FLK1-01":"sat","FLK1-02":"sat","FLK1-03":"sat","FLK2-01":"sat","FLK2-02":"sat","FLK2-03":"sat","FLK1-14":"30 Dec and 2 Jan","FLK1-15":"4 and 5 Jan","FLK1-04":"old, do not sit","FLK1-05":"old, do not sit","FLK1-06":"old, do not sit","FLK2-14":"28 and 29 Dec","FLK2-15":"13 and 14 Jan","FLK2-04":"old, do not sit","FLK2-05":"old, do not sit","FLK2-06":"old, do not sit"};
 const MOCKS={"FLK1":[["FLK1-14","new"],["FLK1-15","new"],["FLK1-01","v1.2"],["FLK1-02","v1.1"],["FLK1-03","v1"],["FLK1-04","v3"],["FLK1-05","v3"],["FLK1-06","v3"],["FLK1-07","v1"],["FLK1-08","v1"],["FLK1-09","v1"],["FLK1-10","v1"]],"FLK2":[["FLK2-14","new"],["FLK2-15","new"],["FLK2-01","v1"],["FLK2-02","v3"],["FLK2-03","v3"],["FLK2-04","v3"],["FLK2-05","v3"],["FLK2-06","v3"],["FLK2-07","v1"],["FLK2-08","v1"],["FLK2-09","v1"],["FLK2-10","v1"]]};
 const PAPER={FLK1:{s1:"Business Law & Practice · Dispute Resolution · Legal Services",s2:"Contract · Tort · Legal System & Constitutional"},FLK2:{s1:"Wills & Estates · Trusts · Land Law",s2:"Property Practice · Criminal Liability · Criminal Practice"}};
@@ -770,9 +770,16 @@ $("resHome").onclick=()=>{show("home");refreshHome();if(typeof UPD!=="undefined"
 /* ---------- Trap guide: flash cards and question types, made from the saved answers ---------- */
 const GUIDE=(()=>{try{return JSON.parse($("guideData").textContent)}catch(e){return null}})();
 const GV={ex:"FLK2",tab:"flash",subj:"",only:"all",i:0,open:false,find:"",jump:null};
-/* Which flash cards were marked. Kept on this device only, apart from the saved answers. */
-let GM={};try{GM=JSON.parse(localStorage.getItem("sqe1guide"))||{}}catch(e){}
-function gMark(id,v){GM[id]=v;try{localStorage.setItem("sqe1guide",JSON.stringify(GM))}catch(e){}}
+/* Guide ticks and flash card marks. GT holds when each was set, so the latest one wins when two devices sync. */
+let GM={},GT={};try{GM=JSON.parse(localStorage.getItem("sqe1guide"))||{}}catch(e){}
+try{GT=JSON.parse(localStorage.getItem("sqe1guidetimes"))||{}}catch(e){}
+function gSave(){try{localStorage.setItem("sqe1guide",JSON.stringify(GM));localStorage.setItem("sqe1guidetimes",JSON.stringify(GT))}catch(e){}}
+function gMark(id,v){GM[id]=v;GT[id]=Math.max(Date.now(),(+GT[id]||0)+1);gSave();if(typeof syncCfg==="function"&&syncCfg())syncSoon(1500)}
+const gMarks=()=>{const o={};for(const k of Object.keys(GM).sort())o[k]=[GM[k],+GT[k]||1];return o};
+function gMerge(o){let n=0;if(!o||typeof o!=="object"||Array.isArray(o))return 0;
+  for(const k of Object.keys(o)){const x=o[k];if(k==="__proto__"||k.length>600||!Array.isArray(x)||!["knew","missed","done",""].includes(x[0])||!(+x[1]>0))continue;
+    const t=k in GM?(+GT[k]||1):0;if(+x[1]>t||(+x[1]===t&&x[0]>GM[k])){if(GM[k]!==x[0])n++;GM[k]=x[0];GT[k]=+x[1]}}
+  gSave();return n}
 function gText(node,s){s.split(/(\*\*.+?\*\*|\*[^*]+\*)/).forEach(x=>{if(!x)return;if(x.startsWith("**"))node.append(el("b",null,x.slice(2,-2)));else if(x.length>2&&x[0]==="*"&&x.endsWith("*"))node.append(el("i",null,x.slice(1,-1)));else node.append(x)});return node}
 function gBlocks(box,list){
   for(const b of list){
@@ -935,7 +942,7 @@ document.addEventListener("keydown",e=>{
 
 /* ---------- Results file: save and load (merges, never deletes) ---------- */
 async function histCollect(){const [p,a]=await Promise.all([sList("progress"),sList("attempts")]);
-  return {app:"sqe1-mock-practice",format:1,exportedAt:new Date().toISOString(),from:(typeof OFFLINE!=="undefined"&&OFFLINE)?"offline":"online",attempts:a.filter(x=>x&&x.id),progress:p.filter(x=>x&&x.id)}}
+  return {app:"sqe1-mock-practice",format:1,exportedAt:new Date().toISOString(),from:(typeof OFFLINE!=="undefined"&&OFFLINE)?"offline":"online",attempts:a.filter(x=>x&&x.id),progress:p.filter(x=>x&&x.id),guide:gMarks()}}
 async function histMerge(obj){
   if(!obj||obj.app!=="sqe1-mock-practice"||!Array.isArray(obj.attempts)||!Array.isArray(obj.progress))throw new Error("format");
   const [p,a]=await Promise.all([sList("progress"),sList("attempts")]);
@@ -945,7 +952,8 @@ async function histMerge(obj){
   for(const x of obj.progress){if(!x||typeof x.id!=="string"||!/^FLK[12]-\d\d-(s1|s2|full)-(learn|exam)$/.test(x.id))continue;const had=haveP[x.id],m=mergeProg(had,x);
     if(!had||progSig(m)!==progSig(had)||(+m.updatedAt||0)!==(+had.updatedAt||0)){sSet("progress/"+x.id,m);haveP[x.id]=m;np++}}
   if(np)refreshOpen();
-  return {na,np};
+  const ng=gMerge(obj.guide);
+  return {na,np,ng};
 }
 async function histSaveFile(){
   const obj=await histCollect();const txt=JSON.stringify(obj,null,1);
@@ -1006,16 +1014,16 @@ async function syncNow(){
     else if(r.status!==404){syncNote(`Couldn't reach the sync store (${r.status}). Will retry.`);syncFail();return}
     let got={na:0,np:0};if(remote&&remote.app==="sqe1-mock-practice")got=await histMerge(remote);
     const local=await histCollect();
-    const sig=o=>JSON.stringify([o.attempts.map(x=>x.id).sort(),o.progress.map(x=>x.id+":"+(x.updatedAt||0)).sort()]);
+    const sig=o=>JSON.stringify([o.attempts.map(x=>x.id).sort(),o.progress.map(x=>x.id+":"+(x.updatedAt||0)).sort(),Object.entries(o.guide||{}).sort((x,y)=>x[0]<y[0]?-1:1)]);
     const tell=SYNC.pause;
-    if(!tell&&remote&&remote.app==="sqe1-mock-practice"&&sig(remote)===sig(local)){if(got.na||got.np)await refreshHome();SYNC.fails=0;syncState("ok");syncNote(`In step with your other devices · checked ${new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}`);return}
+    if(!tell&&remote&&remote.app==="sqe1-mock-practice"&&sig(remote)===sig(local)){if(got.na||got.np||got.ng)await refreshHome();SYNC.fails=0;syncState("ok");syncNote(`In step with your other devices · checked ${new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}`);return}
     local.from="sync";
     const body={message:"SQE1 results "+new Date().toISOString()+(tell?" [pause]":""),content:b64e(JSON.stringify(local))};if(sha)body.sha=sha;
     r=await ghReq("PUT",body);
     if(r.status===409||r.status===422){continue}
     if(!r.ok){syncNote(r.status===401||r.status===403?"Sync key can't write to the store. Set it up again.":`Sync failed (${r.status}). Will retry.`);syncFail();return}
     if(tell)pauseSent(tell);
-    if(got.na||got.np)await refreshHome();
+    if(got.na||got.np||got.ng)await refreshHome();
     SYNC.fails=0;syncState("ok");syncNote(`Synced ${new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}`+(got.na?` · ${got.na} new result${got.na>1?"s":""} from your other device`:""));return}
     syncNote("Sync was busy. Will retry.");syncFail()}
   catch(e){if(run===SYNC.run){syncNote("Offline: results will sync when you're back online.");syncFail()}}
