@@ -119,6 +119,18 @@ h1,h2,h3{line-height:1.2;text-wrap:balance;margin:0}
   .gt.stack td:first-child::before{content:""}
 }
 /*END GUIDE*/
+/*AUDIO*/
+.abody{flex:1 1 100%;min-width:0}
+.abody audio{width:100%;margin:12px 0 4px;display:block}
+.anow{font-weight:600;margin:12px 0 0}
+.gcard .anote{margin:10px 0 0;max-width:none}
+.alist{list-style:none;margin:10px 0 0;padding:0}
+.alist li{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0}
+.alist li>div{min-width:0}
+.alist .muted{font-size:13px}
+.alist .btn{flex:none}
+.alist li[aria-current="true"] b{color:var(--accent)}
+/*END AUDIO*/
 .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.05em;line-height:1;padding:4px 6px;border-radius:4px;vertical-align:2px;white-space:nowrap}
 .tag.new{background:var(--accent);color:var(--accent-ink)}
 .tag.nxt{background:var(--ink);color:var(--surface)}
@@ -297,6 +309,13 @@ details p{font-size:14px;margin-top:8px}
       <div class="actions"><button id="guideFlash" class="btn primary" type="button">Flash cards</button><button id="guideTypes" class="btn" type="button">Question types</button></div>
     </section>
     <!--END GUIDE-->
+    <!--AUDIO-->
+    <section class="gcard" id="audioCard" aria-labelledby="audioH">
+      <div><h2 id="audioH">Bedtime audio</h2><p id="audioSub"></p></div>
+      <div class="actions"><button id="audioOpen" class="btn" type="button" aria-expanded="false" aria-controls="audioBody">Listen</button></div>
+      <div class="abody" id="audioBody" hidden></div>
+    </section>
+    <!--END AUDIO-->
     <section class="plan" id="planBox" aria-labelledby="planH"></section>
     <h2 id="papersH" class="papers-h">All papers</h2>
     <div class="papers" id="papers"></div>
@@ -380,7 +399,7 @@ details p{font-size:14px;margin-top:8px}
 <div id="overlay" class="overlay" hidden></div>
 
 <script>
-const OFFLINE=true;const SW_CACHE="sqe1-8eeeffc06d";
+const OFFLINE=true;const SW_CACHE="sqe1-9bc6ea9ff2";
 const PLAN={"FLK1-01":"sat","FLK1-02":"sat","FLK1-03":"sat","FLK2-01":"sat","FLK2-02":"sat","FLK2-03":"sat","FLK1-14":"30 Dec and 2 Jan","FLK1-15":"4 and 5 Jan","FLK1-04":"old, do not sit","FLK1-05":"old, do not sit","FLK1-06":"old, do not sit","FLK2-14":"28 and 29 Dec","FLK2-15":"13 and 14 Jan","FLK2-04":"old, do not sit","FLK2-05":"old, do not sit","FLK2-06":"old, do not sit"};
 const MOCKS={"FLK1":[["FLK1-14","new"],["FLK1-15","new"],["FLK1-01","v1.2"],["FLK1-02","v1.1"],["FLK1-03","v1"],["FLK1-04","v3"],["FLK1-05","v3"],["FLK1-06","v3"],["FLK1-07","v1"],["FLK1-08","v1"],["FLK1-09","v1"],["FLK1-10","v1"]],"FLK2":[["FLK2-14","new"],["FLK2-15","new"],["FLK2-01","v1"],["FLK2-02","v3"],["FLK2-03","v3"],["FLK2-04","v3"],["FLK2-05","v3"],["FLK2-06","v3"],["FLK2-07","v1"],["FLK2-08","v1"],["FLK2-09","v1"],["FLK2-10","v1"]]};
 const PAPER={FLK1:{s1:"Business Law & Practice · Dispute Resolution · Legal Services",s2:"Contract · Tort · Legal System & Constitutional"},FLK2:{s1:"Wills & Estates · Trusts · Land Law",s2:"Property Practice · Criminal Liability · Criminal Practice"}};
@@ -823,6 +842,83 @@ if(GUIDE){
 }else $("guideCard").hidden=true;
 
 /*END GUIDE*/
+/*AUDIO*/
+/* ---------- Bedtime audio: spoken trap guide. Phone: saved in its own store on request, so app updates never remove it. PC: plays from the Audio folder beside this file. ---------- */
+const AUDIO=[{"e":"FLK1","f":"FLK1_1_Business.mp3","t":"Business Law and Practice","s":1478,"b":11830413,"v":"d7503de6"},{"e":"FLK1","f":"FLK1_2_Dispute_Resolution.mp3","t":"Dispute Resolution","s":1354,"b":10840695,"v":"5523f790"},{"e":"FLK1","f":"FLK1_3_Legal_Services.mp3","t":"Legal Services","s":984,"b":7875689,"v":"41333fc8"},{"e":"FLK1","f":"FLK1_4_Contract.mp3","t":"Contract","s":1162,"b":9301551,"v":"88f62ea8"},{"e":"FLK1","f":"FLK1_5_Tort.mp3","t":"Tort","s":934,"b":7481543,"v":"aaae9183"},{"e":"FLK1","f":"FLK1_6_Legal_System.mp3","t":"Legal System","s":1222,"b":9782626,"v":"6960c95d"},{"e":"FLK2","f":"FLK2_1_Land_Law.mp3","t":"Land Law","s":2611,"b":20895530,"v":"79c8c466"},{"e":"FLK2","f":"FLK2_2_Trusts.mp3","t":"Trusts","s":2212,"b":17699185,"v":"7d0e3b4d"},{"e":"FLK2","f":"FLK2_3_Wills_and_Tax.mp3","t":"Wills, estates and tax","s":2469,"b":19757850,"v":"9ab2c42f"},{"e":"FLK2","f":"FLK2_4_Crime.mp3","t":"Crime","s":3412,"b":27304095,"v":"a61f1902"},{"e":"FLK2","f":"FLK2_5_Property_and_Conduct.mp3","t":"Property, accounts and conduct","s":2442,"b":19541354,"v":"ace486a6"}];
+const AU={phone:true,ex:"FLK2",cur:null,saved:new Set(),busy:null,stop:false,msg:"",next:null,url:null,p:new Audio(),seek:0,last:0};
+try{const s=JSON.parse(localStorage.getItem("sqe1audio"));if(s&&AUDIO.some(x=>x.f===s.f)){AU.res=s;AU.ex=s.f.slice(0,4)}}catch(e){}
+const auUrl=x=>AU.phone?`audio/${x.f}?v=${x.v}`:`Audio/${x.f}`,auSet=()=>AUDIO.filter(x=>x.e===AU.ex),auMin=s=>s>=3600?`${Math.floor(s/3600)} hr ${Math.round(s%3600/60)} min`:`${Math.round(s/60)} min`,auMB=l=>Math.round(l.reduce((a,x)=>a+x.b,0)/1e6),auClock=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,"0")}`;
+const audioPlaying=()=>!AU.p.paused&&!AU.p.ended;
+const auStore=()=>caches.open("sqe-audio");
+async function auCheck(){
+  if(!AU.phone||!("caches" in window))return;
+  AU.saved.clear();try{if(!await caches.has("sqe-audio"))return auDraw();const c=await auStore(),keep=new Set();for(const x of AUDIO){const u=new URL(auUrl(x),location.href).href;keep.add(u);if(await c.match(u))AU.saved.add(x.f)}
+    if(AU.saved.size===AUDIO.length)for(const r of await c.keys())if(!keep.has(r.url))await c.delete(r);}catch(e){}
+  auDraw()}
+async function auBlob(x){const r=await(await auStore()).match(new URL(auUrl(x),location.href).href);return r?URL.createObjectURL(await r.blob()):null}
+async function auSave(list){
+  if(AU.busy)return;AU.busy={pct:0};AU.stop=false;AU.msg="";auDraw();
+  try{navigator.storage?.persist?.()}catch(e){}
+  const todo=list.filter(x=>!AU.saved.has(x.f)),all=todo.reduce((a,x)=>a+x.b,0);let done=0,lock=null;
+  try{lock=await navigator.wakeLock?.request("screen")}catch(e){}
+  try{for(const x of todo){
+      AU.busy={pct:Math.floor(done/all*100)};auDraw();
+      const r=await fetch(auUrl(x),{cache:"no-store"});if(!r.ok)throw 0;
+      const rd=r.body.getReader(),parts=[];let n=0;
+      for(;;){const {done:d,value}=await rd.read();if(d)break;if(AU.stop){rd.cancel();throw "stop"}parts.push(value);n+=value.length;const p=Math.floor((done+n)/all*100);if(p!==AU.busy.pct){AU.busy.pct=p;const b=$("auProg");if(b)b.textContent=auProg()}}
+      if(n!==x.b)throw 0;
+      await(await auStore()).put(new URL(auUrl(x),location.href).href,new Response(new Blob(parts,{type:"audio/mpeg"}),{headers:{"Content-Type":"audio/mpeg","Content-Length":String(n)}}));
+      AU.saved.add(x.f);done+=x.b}
+  }catch(e){AU.msg=e==="stop"?"Stopped. What was saved so far is kept.":e&&e.name==="QuotaExceededError"?"This phone is out of space. Free some up and try again.":"The connection dropped. What was saved so far is kept. Try again on WiFi."}
+  AU.busy=null;try{lock?.release()}catch(e){}auDraw()}
+const auProg=()=>`Saving: ${AU.busy.pct}%. Keep the app open.`;
+function auKeep(){if(!AU.cur)return;AU.res={f:AU.cur.f,t:Math.floor(AU.p.currentTime)};try{localStorage.setItem("sqe1audio",JSON.stringify(AU.res))}catch(e){}}
+/* The next recording is made ready early, so it can start at once while the screen is locked. */
+async function auReady(x){const i=AUDIO.indexOf(x),n=AUDIO[i+1];if(AU.next){if(AU.next.blob)URL.revokeObjectURL(AU.next.blob);AU.next=null}
+  if(!n||n.e!==x.e)return;const b=AU.phone&&AU.saved.has(n.f)?await auBlob(n):null;if(AU.cur===x)AU.next={x:n,blob:b};else if(b)URL.revokeObjectURL(b)}
+function auStart(x,blob,t){
+  const old=AU.url;AU.url=blob;AU.cur=x;AU.msg="";AU.seek=t||0;AU.p.src=blob||auUrl(x);
+  try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
+  const pr=AU.p.play();if(pr)pr.catch(e=>{if(e.name==="NotAllowedError"){AU.msg="Press play to start.";auDraw()}});
+  if(old)URL.revokeObjectURL(old);
+  if("mediaSession" in navigator){const m=navigator.mediaSession;try{m.metadata=new MediaMetadata({title:x.t,artist:x.e+" bedtime audio",album:"SQE1 trap guide",artwork:AU.phone?[{src:"icon-192.png",sizes:"192x192",type:"image/png"}]:[]})}catch(e){}
+    for(const [k,f] of [["play",()=>AU.p.play()],["pause",()=>AU.p.pause()],["seekbackward",()=>{AU.p.currentTime=Math.max(0,AU.p.currentTime-15)}],["seekforward",()=>{AU.p.currentTime+=15}],["seekto",d=>{AU.p.currentTime=d.seekTime}]])try{m.setActionHandler(k,f)}catch(e){}}
+  auDraw();auReady(x)}
+async function auPlay(x,t){let b=null;if(AU.phone&&AU.saved.has(x.f)){try{b=await auBlob(x)}catch(e){}}auStart(x,b,t)}
+AU.p.controls=true;AU.p.preload="metadata";AU.p.setAttribute("aria-label","Bedtime audio player");
+AU.p.addEventListener("loadedmetadata",()=>{if(AU.seek){AU.p.currentTime=AU.seek;AU.seek=0}});
+AU.p.addEventListener("timeupdate",()=>{if(Math.abs(AU.p.currentTime-AU.last)>=5&&!AU.seek){AU.last=AU.p.currentTime;auKeep()}});
+AU.p.addEventListener("pause",()=>{if(!AU.p.ended&&!AU.seek)auKeep()});
+AU.p.addEventListener("ended",()=>{const n=AU.next;AU.next=null;if(n){auStart(n.x,n.blob)}else{AU.res=null;AU.cur=null;try{localStorage.removeItem("sqe1audio")}catch(e){}auDraw()}});
+AU.p.addEventListener("error",()=>{if(!AU.cur)return;AU.msg=AU.phone?"This one is not saved on the phone, so it needs a connection.":"The recording was not found. Keep the Audio folder in the same place as this file.";AU.cur=null;auDraw()});
+window.addEventListener("pagehide",()=>{if(AU.cur&&!AU.p.ended&&!AU.seek)auKeep()});
+function auDraw(){
+  $("audioSub").textContent=`Your trap guide read aloud. FLK2 is ${auMin(AUDIO.filter(x=>x.e==="FLK2").reduce((a,x)=>a+x.s,0))} and FLK1 is ${auMin(AUDIO.filter(x=>x.e==="FLK1").reduce((a,x)=>a+x.s,0))}.`+(AU.phone?AU.saved.size===AUDIO.length?" Saved on this phone, so it plays without a connection.":AU.saved.size?` ${AU.saved.size} of ${AUDIO.length} recordings are saved on this phone.`:" Save it once on WiFi and it plays without a connection.":" It plays without a connection.");
+  const b=$("audioBody");if(b.hidden)return;
+  /* The player is left in place while it plays: moving it in the page would stop the sound. */
+  for(const n of [...b.children])if(n!==AU.p)n.remove();
+  const top=el("div"),low=el("div"),btn=(t,f,c)=>{const x=el("button","btn"+(c?" "+c:""),t);x.type="button";x.onclick=f;return x};
+  if(AU.phone){const a=el("div","actions");a.style.marginTop="12px";
+    if(AU.busy){const s=el("span","muted",auProg());s.id="auProg";s.setAttribute("role","status");a.append(s,btn("Stop",()=>{AU.stop=true}))}
+    else{const left=AUDIO.filter(x=>!AU.saved.has(x.f)),one=left.filter(x=>x.e===AU.ex);
+      if(left.length)a.append(btn(`Save all to this phone (${auMB(left)} MB)`,()=>auSave(AUDIO),"primary"));
+      if(one.length&&one.length<left.length)a.append(btn(`Save ${AU.ex} only (${auMB(one)} MB)`,()=>auSave(auSet())))}
+    if(a.children.length)top.append(a)}
+  const g=el("div","gtabs");g.style.margin="14px 0 0";
+  for(const e of ["FLK2","FLK1"]){const x=btn(e,()=>{AU.ex=e;auDraw()});x.setAttribute("aria-pressed",String(AU.ex===e));g.append(x)}
+  if(AU.res&&!AU.cur){const r=AUDIO.find(x=>x.f===AU.res.f);g.append(btn(`Carry on: ${r.t}, ${auClock(AU.res.t)}`,()=>auPlay(r,AU.res.t)))}
+  top.append(g);if(AU.msg){const m=el("p","anote",AU.msg);m.setAttribute("role","status");top.append(m)}
+  if(AU.cur)top.append(el("p","anow",`${AU.cur.e}: ${AU.cur.t}`));
+  const l=el("ul","alist");
+  for(const x of auSet()){const li=el("li"),d=el("div"),on=AU.cur===x;if(on)li.setAttribute("aria-current","true");d.append(el("b",null,x.t),el("div","muted",auMin(x.s)+(AU.saved.has(x.f)?" · saved":"")));
+    const p=btn(on?"From the start":"Play",()=>auPlay(x),"");p.setAttribute("aria-label",(on?"Play from the start: ":"Play ")+x.t);li.append(d,p);l.append(li)}
+  low.append(l,el("p","anote","When one subject ends, the next one starts, up to the end of the paper."));
+  if(AU.p.parentNode!==b)b.append(AU.p);AU.p.hidden=!AU.cur;AU.p.style.display=AU.cur?"":"none";
+  AU.p.before(top);AU.p.after(low)}
+$("audioOpen").onclick=()=>{const b=$("audioBody");b.hidden=!b.hidden;$("audioOpen").setAttribute("aria-expanded",String(!b.hidden));$("audioOpen").textContent=b.hidden?"Listen":"Close";auDraw()};
+auDraw();auCheck();
+
+/*END AUDIO*/
 /* ---------- Keyboard ---------- */
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&!$("overlay").hidden){closeOverlay();return}
@@ -867,7 +963,7 @@ $("histFile").onchange=async ev=>{const f=ev.target.files&&ev.target.files[0];ev
 
 /* ---------- Offline (service worker) ---------- */
 const HAD_SW=!!("serviceWorker" in navigator&&navigator.serviceWorker.controller);let UPD=false;
-if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!HAD_SW)return;if($("quiz").hidden)location.reload();else UPD=true});
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!HAD_SW)return;if($("quiz").hidden&&!audioPlaying()&&!AU.busy)location.reload();else UPD=true});
 async function offlineStatus(){
   if(!("serviceWorker" in navigator)||!("caches" in window)){setSave("local","Saved on this phone · this browser can’t keep papers offline");return}
   try{await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready}catch(e){setSave("local","Saved on this phone · offline mode not set up yet");return}
