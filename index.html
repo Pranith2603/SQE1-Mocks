@@ -297,7 +297,7 @@ details p{font-size:14px;margin-top:8px}
       <div>
         <div class="eyebrow">Solicitors Qualifying Examination · Part 1</div>
         <h1>SQE1 Mock Practice <span style="font-size:.5em;font-weight:500;color:var(--muted)">phone copy</span></h1>
-        <p>Mock papers of 170 single best answer questions. Learning mode shows the answer after each question. Exam mode runs to time, like the Pearson VUE screen, and marks the paper at the end. A wrong answer shows the full explanation; a correct one shows the short explanation.</p>
+        <p>Mock papers of 170 single best answer questions. Learning mode shows the answer after each question. Exam mode runs to time, like the Pearson VUE screen, and marks the paper at the end. A wrong answer shows the full explanation; a correct one shows the short explanation and the learning point.</p>
         <p class="muted" style="margin-top:6px">Papers marked NEW are written afresh from the full study guide and checked against the law at 11 September 2026. Papers marked OLD are the earlier versions and the spares: do not sit them. Your saved answers to them are kept.</p>
       </div>
       <span id="saveChip" class="chip"><span class="dot"></span><span id="saveText">Connecting…</span></span>
@@ -400,7 +400,7 @@ details p{font-size:14px;margin-top:8px}
 <div id="overlay" class="overlay" hidden></div>
 
 <script>
-const OFFLINE=true;const SW_CACHE="sqe1-c524237876";
+const OFFLINE=true;const SW_CACHE="sqe1-5df340a737";
 const PLAN={"FLK1-01":"sat","FLK1-02":"sat","FLK1-03":"sat","FLK2-01":"sat","FLK2-02":"sat","FLK2-03":"sat","FLK1-14":"30 Dec and 2 Jan","FLK1-15":"4 and 5 Jan","FLK1-16":"7 and 8 Jan","FLK1-04":"old, do not sit","FLK1-05":"old, do not sit","FLK1-06":"old, do not sit","FLK2-14":"28 and 29 Dec","FLK2-15":"13 and 14 Jan","FLK2-04":"old, do not sit","FLK2-05":"old, do not sit","FLK2-06":"old, do not sit"};
 const MOCKS={"FLK1":[["FLK1-14","new"],["FLK1-15","new"],["FLK1-16","new"],["FLK1-01","v1.2"],["FLK1-02","v1.1"],["FLK1-03","v1"],["FLK1-04","v3"],["FLK1-05","v3"],["FLK1-06","v3"],["FLK1-07","v1"],["FLK1-08","v1"],["FLK1-09","v1"],["FLK1-10","v1"]],"FLK2":[["FLK2-14","new"],["FLK2-15","new"],["FLK2-01","v1"],["FLK2-02","v3"],["FLK2-03","v3"],["FLK2-04","v3"],["FLK2-05","v3"],["FLK2-06","v3"],["FLK2-07","v1"],["FLK2-08","v1"],["FLK2-09","v1"],["FLK2-10","v1"]]};
 const PAPER={FLK1:{s1:"Business Law & Practice · Dispute Resolution · Legal Services",s2:"Contract · Tort · Legal System & Constitutional"},FLK2:{s1:"Wills & Estates · Trusts · Land Law",s2:"Property Practice · Criminal Liability · Criminal Practice"}};
@@ -673,7 +673,7 @@ function renderQ(){
   const fl=$("flagBtn");const isF=Q.flags.includes(q.n);fl.classList.toggle("flagged",isF);fl.textContent=isF?"Flagged":"Flag";fl.setAttribute("aria-pressed",String(isF));
   drawClock();
 }
-/* Wrong or not answered: the full explanation straight away. Correct: the short answer only. (Pranith, 2 Jan 2027) */
+/* Wrong or not answered: the full explanation straight away. Correct: the short answer and the learning point. (Pranith, 2 Jan 2027) */
 function fullParts(t){
   const out=[];
   for(const s of String(t||"").replace(/([.!?”’")]) +(?=[A-E] (?:is|was|would|has|had|states|treats|applies|confuses|misstates|overstates|gives|fails|reverses|describes|assumes|ignores)\b)/g,"$1\n").split("\n")){
@@ -684,7 +684,7 @@ function feedback(q,ans){
   const ok=ans===q.c;const w=el("div","fb");
   w.append(el("div","fb-head "+(ok?"good":"bad"),ok?`✓ Correct: ${q.c}`:`✗ Incorrect. You chose ${ans}; the answer is ${q.c}.`));
   const body=el("div","fb-body");
-  if(ok){const p=el("p","fb-short");p.append(el("span","fb-label","Why"),document.createTextNode(q.w));body.append(p)}
+  if(ok){const p=el("p","fb-short");p.append(el("span","fb-label","Why"),document.createTextNode(q.w));const l=el("p","lp");l.append(el("span","fb-label","Learning point"),document.createTextNode(q.l));body.append(p,l)}
   else{const d=el("div","fb-full");d.append(el("span","fb-label","Full explanation"));
     for(const x of fullParts(q.e)){const p=el("p");if(x.L===ans)p.append(el("span","fb-yours","Your answer"));p.append(document.createTextNode(x.t));d.append(p)}
     body.append(d)}
